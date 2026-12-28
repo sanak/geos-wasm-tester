@@ -22,6 +22,19 @@ const readGeometry = ({ geos, scope }, wkt, precision) => {
 
 const callFunction = ({ fn, geoms, args }) => fn(...geoms, ...args)
 
+const readClusters = ({ geos, scope, geoms: [geom] }, info) => {
+  scope.defer(() => geos.GEOSClusterInfo_destroy(info))
+  const ids = geos.GEOSClusterInfo_getClustersForInputs(info)
+  scope.defer(() => geos.GEOSFree(ids))
+  const clusters = Array.from({ length: geos.GEOSGetNumGeometries(geom) }, (_, i) => ({
+    parts: displayParts(geos, scope.writeWkt(geos.GEOSGetGeometryN(geom, i))),
+    // 32-bit integers, -1 for members outside of all clusters
+    cluster: geos.Module.getValue(ids + i * 4, 'i32')
+  }))
+  const list = clusters.map(({ cluster }) => cluster).join(', ')
+  return { type: 'string', value: `clusters: ${geos.GEOSClusterInfo_getNumClusters(info)}\n[${list}]`, clusters }
+}
+
 // Each reader calls the operation and turns what GEOS returns into a typed value
 const readers = {
   geometry: (ctx, call) => {
@@ -44,15 +57,17 @@ const readers = {
   },
   string: (ctx, call) => ({ type: 'string', value: ctx.scope.takeString(call(ctx)) }),
   // `run` returns a text and the WKT to draw with it
-  detail: (ctx, call) => ({ type: 'string', ...call(ctx) })
+  detail: (ctx, call) => ({ type: 'string', ...call(ctx) }),
+  clusters: (ctx, call) => readClusters(ctx, call(ctx))
 }
 
 /**
  * Runs one GEOS operation. Throws an Error on invalid input or a GEOS failure.
  * @param {object} geos
  * @param {{ name: string, a: string, b?: string, args?: string[], precision?: { type: string, scale?: number } }} request
- * @returns {{ type: 'wkt'|'boolean'|'float'|'string', value: string|boolean|number, parts: string[] }}
- *   `parts` are the geometries to draw, as WKT
+ * @returns {{ type: 'wkt'|'boolean'|'float'|'string', value: string|boolean|number, parts: string[],
+ *   clusters?: { parts: string[], cluster: number }[] }}
+ *   `parts` are the geometries to draw, as WKT. Clustering returns `clusters` instead.
  */
 export const compute = (geos, { name, a, b, args = [], precision }) => {
   const operation = findOperation(name)
@@ -67,8 +82,8 @@ export const compute = (geos, { name, a, b, args = [], precision }) => {
   return withScope(geos, (scope) => {
     const geoms = operation.inputs.map(input => readGeometry({ geos, scope }, wkts[input], precision))
     const ctx = { geos, scope, fn: geos[operation.fn], geoms, args: values }
-    const { type, value, shape } = readers[operation.result](ctx, operation.run ?? callFunction)
+    const { type, value, shape, clusters } = readers[operation.result](ctx, operation.run ?? callFunction)
     const drawn = type === 'wkt' ? value : shape
-    return { type, value, parts: drawn ? displayParts(geos, drawn) : [] }
+    return { type, value, parts: drawn ? displayParts(geos, drawn) : [], ...(clusters && { clusters }) }
   })
 }

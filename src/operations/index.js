@@ -1,4 +1,5 @@
 import * as basic from './basic.js'
+import { cluster } from './cluster.js'
 import { coverage } from './coverage.js'
 import { prepared } from './prepared.js'
 
@@ -22,7 +23,8 @@ const groups = [
   { label: 'Overlay', operations: basic.overlay },
   { label: 'Linear Referencing', operations: basic.linearReferencing },
   { label: 'Coverage', operations: coverage },
-  { label: 'Prepared (A is prepared)', operations: prepared }
+  { label: 'Prepared (A is prepared)', operations: prepared },
+  { label: 'Clustering', operations: cluster }
 ]
 
 const byName = new Map(

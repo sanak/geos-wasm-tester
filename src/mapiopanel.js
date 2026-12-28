@@ -30,6 +30,13 @@ import Style from 'ol/style/Style.js'
 import EditBarExt from './lib/ol-ext/control/EditBarExt.js'
 import { isEmpty } from './util.js'
 
+// Distinct from each other and from the blue and red of the input
+const CLUSTER_COLORS = [
+  [230, 159, 0], [0, 158, 115], [204, 121, 167], [90, 60, 20],
+  [86, 180, 233], [120, 94, 240], [155, 200, 30], [0, 90, 90]
+]
+const NO_CLUSTER_COLOR = [140, 140, 140]
+
 export default function MapIoPanel (context) {
   const self = this
 
@@ -212,6 +219,18 @@ export default function MapIoPanel (context) {
       'circle-fill-color': fillColor[type] || 'rgba(200,200,255,0.6)', // 'rgba(223,223,255,0.4)',
       'circle-stroke-color': strokeColor[type] || 'rgba(0,0,255,1)' // '#2929fd'
     }
+  }
+
+  const getClusterStyle = (color) => {
+    const fill = new Fill({ color: [...color, 0.6] })
+    const stroke = new Stroke({ color: [...color, 1], width: 3 })
+    const image = new CircleStyle({
+      radius: 7,
+      // Opaque, because the input point lies right below
+      fill: new Fill({ color: [...color, 1] }),
+      stroke: new Stroke({ color: '#ffffff', width: 1 })
+    })
+    return new Style({ fill, stroke, image })
   }
 
   const getEditingStyleFunction = () => {
@@ -421,6 +440,19 @@ export default function MapIoPanel (context) {
       layer.getSource().addFeatures(parts.map(part => wktFormat.readFeature(part)))
     }
     zoomToFeatures([ALayer, BLayer, resultLayer, expectedLayer].flatMap(layer => layer.getSource().getFeatures()))
+  }
+
+  /** Draws the members of a clustering result, one color per cluster. */
+  this.loadClusters = (clusters) => {
+    const source = resultLayer.getSource()
+    source.clear()
+    for (const { parts, cluster } of clusters) {
+      const color = cluster < 0 ? NO_CLUSTER_COLOR : CLUSTER_COLORS[cluster % CLUSTER_COLORS.length]
+      const features = parts.map(part => wktFormat.readFeature(part))
+      features.forEach(feature => feature.setStyle(getClusterStyle(color)))
+      source.addFeatures(features)
+    }
+    zoomToFeatures(source.getFeatures())
   }
 
   this.clearInput = (isAll) => {

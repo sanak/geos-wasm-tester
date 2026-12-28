@@ -17,7 +17,7 @@ test('finds operations regardless of case', () => {
 })
 
 test('has all operations', () => {
-  assert.equal(operations.length, 125)
+  assert.equal(operations.length, 130)
 })
 
 test('default arguments are valid', () => {

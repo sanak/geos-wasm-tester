@@ -52,6 +52,10 @@ export default function GeosOp (context) {
     resultText.style.backgroundColor = color
     expectedText.style.backgroundColor = color
 
+    if (result.clusters) {
+      context.mapIoPanel.loadClusters(result.clusters)
+      return
+    }
     context.mapIoPanel.loadOutput({
       result: result.parts,
       expected: result.type === 'wkt' && !isEmpty(expected) ? self.displayParts(expected) : []
