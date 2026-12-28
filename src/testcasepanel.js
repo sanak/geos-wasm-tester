@@ -5,6 +5,7 @@ export default function TestCasePanel (context) {
   const self = this
   const testOpSelect = document.getElementById('test-op-select')
   let testXml = null
+  let lastRequest = 0
 
   this.init = () => {
     const path = location.href.replace('index.html', '')
@@ -46,25 +47,58 @@ export default function TestCasePanel (context) {
     }
   }
 
+  const fetchTestXml = async (url) => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`Could not load ${url} (${response.status}).`)
+    return parseTestXml(new DOMParser().parseFromString(await response.text(), 'text/xml'))
+  }
+
   const loadTestXml = async () => {
-    const optsTestXml = document.getElementById('test-xml-select').options
+    const testXmlSelect = document.getElementById('test-xml-select')
     const optsTestCase = document.getElementById('test-case-select').options
 
+    const request = ++lastRequest
     optsTestCase.length = 1
     testOpSelect.hidden = true
     testXml = null
 
-    if (optsTestXml.selectedIndex === 0) {
+    if (testXmlSelect.selectedIndex === 0) {
       return
     }
-    const response = await fetch(optsTestXml[optsTestXml.selectedIndex].value)
-    const xmlDocument = new DOMParser().parseFromString(await response.text(), 'text/xml')
-    testXml = parseTestXml(xmlDocument)
+    try {
+      const loaded = await fetchTestXml(testXmlSelect.value)
+      // Another file was requested in the meantime
+      if (request !== lastRequest) return
+      testXml = loaded
+    } catch (e) {
+      console.error(e)
+      if (request === lastRequest) alert(e.message)
+      return
+    }
 
     optsTestCase.length = testXml.cases.length + 1
     testXml.cases.forEach(({ desc }, i) => {
       optsTestCase[i + 1].text = `# ${i + 1}${desc ? ' - ' + desc : ''}`
     })
+  }
+
+  /** Some tests have invalid input: show it as it is, computing then reports the error. */
+  const formatWkt = (wkt) => {
+    try {
+      return context.geosOp.normalizeWkt(wkt)
+    } catch (e) {
+      console.error(e)
+      return wkt
+    }
+  }
+
+  const loadGeometry = (wkt, type) => {
+    if (isEmpty(wkt)) return
+    try {
+      context.mapIoPanel.loadInput(formatWkt(wkt), type)
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   const loadTestCase = () => {
@@ -81,10 +115,8 @@ export default function TestCasePanel (context) {
     context.mapIoPanel.updatePrecisionModel(precision.type, precision.scale)
 
     const { a, b, tests } = cases[caseIdx - 1]
-    context.mapIoPanel.loadInput(context.geosOp.normalizeWkt(a), 'A')
-    if (!isEmpty(b)) {
-      context.mapIoPanel.loadInput(context.geosOp.normalizeWkt(b), 'B')
-    }
+    loadGeometry(a, 'A')
+    loadGeometry(b, 'B')
 
     testOpSelect.replaceChildren(...tests.map(({ xmlName, name }, i) => {
       const option = document.createElement('option')
@@ -105,8 +137,8 @@ export default function TestCasePanel (context) {
 
   const runTest = ({ name, args, swapped, expected }) => {
     const { tolerance, matcher } = testXml
-    context.operationPanel.select(name, args)
-    context.geosOp.compute({ expected: formatExpected(expected), tolerance, matcher, swapped })
+    context.operationPanel.select(name, args, swapped)
+    context.geosOp.compute({ expected: formatExpected(expected), tolerance, matcher })
   }
 
   const runSelectedTest = () => {
@@ -114,5 +146,5 @@ export default function TestCasePanel (context) {
     runTest(testXml.cases[caseIdx - 1].tests[testOpSelect.selectedIndex])
   }
 
-  const formatExpected = (expected) => isWkt(expected) ? context.geosOp.normalizeWkt(expected) : expected
+  const formatExpected = (expected) => isWkt(expected) ? formatWkt(expected) : expected
 }

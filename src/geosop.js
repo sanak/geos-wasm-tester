@@ -25,11 +25,13 @@ export default function GeosOp (context) {
 
   this.displayParts = (wkt) => displayParts(geos, wkt)
 
-  const readRequest = (swapped) => {
+  const readRequest = () => {
+    const { name, args, swapped } = context.operationPanel.current()
     const wktA = document.getElementById('input-a-text').value
     const wktB = document.getElementById('input-b-text').value
     return {
-      ...context.operationPanel.current(),
+      name,
+      args,
       a: swapped ? wktB : wktA,
       b: swapped ? wktA : wktB,
       precision: {
@@ -64,9 +66,9 @@ export default function GeosOp (context) {
 
   /**
    * Runs the selected operation on the current input.
-   * @param {{ expected?: string, swapped?: boolean, tolerance?: number, matcher?: string }} test
+   * @param {{ expected?: string, tolerance?: number, matcher?: string }} test
    */
-  this.compute = ({ expected, swapped = false, tolerance, matcher } = {}) => {
+  this.compute = ({ expected, tolerance, matcher } = {}) => {
     context.mapIoPanel.clearOutput()
 
     const hasExpected = !isEmpty(expected)
@@ -74,7 +76,7 @@ export default function GeosOp (context) {
     context.mapIoPanel.setOutputType(hasExpected ? 'Expected' : 'Result')
 
     try {
-      const request = readRequest(swapped)
+      const request = readRequest()
       const result = compute(geos, request)
       showResult(result, expected, { tolerance, matcher, distance: Number(request.args[0]) })
     } catch (e) {

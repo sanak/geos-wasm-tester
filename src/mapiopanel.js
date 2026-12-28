@@ -422,6 +422,8 @@ export default function MapIoPanel (context) {
     if (isEmpty(wkt)) {
       return
     }
+    // Set before parsing, so that invalid input stays visible
+    inputText.value = wkt
     const features = context.geosOp.displayParts(wkt).map(part => wktFormat.readFeature(part))
     const source = (type === 'A' ? ALayer : BLayer).getSource()
     source.clear()

@@ -12,6 +12,7 @@ export default function OperationPanel (context) {
   const self = this
   let operation
   let argInputs = []
+  let isSwapped = false
 
   this.init = () => {
     const operationSelect = document.getElementById('operation-select')
@@ -40,20 +41,28 @@ export default function OperationPanel (context) {
    * Selects an operation and fills in its arguments. Missing arguments get their default.
    * @param {string} name
    * @param {string[]} args
+   * @param {boolean} swapped - use B as the first geometry
    */
-  this.select = (name, args = []) => {
+  this.select = (name, args = [], swapped = false) => {
+    isSwapped = swapped
     operation = findOperation(name)
     const options = Array.from(document.getElementById('operation-select').options)
     options.find(({ text }) => text === operation.name).selected = true
     document.getElementById('method-span').innerText = operation.fn
 
-    const geometryFields = operation.inputs.map((input, i) => createField(i + 1, 'Geometry', input, true))
+    const geometryFields = (swapped ? ['B', 'A'] : ['A', 'B'])
+      .slice(0, operation.inputs.length)
+      .map((input, i) => createField(i + 1, 'Geometry', input, true))
     const argFields = operation.args.map(({ label, default: defaultValue }, i) =>
       createField(operation.inputs.length + i + 1, label, args[i] ?? defaultValue))
     argInputs = argFields.map(({ input }) => input)
     document.getElementById('args').replaceChildren(...[...geometryFields, ...argFields].map(({ field }) => field))
   }
 
-  /** @returns {{ name: string, args: string[] }} */
-  this.current = () => ({ name: operation.name, args: argInputs.map(({ value }) => value) })
+  /** @returns {{ name: string, args: string[], swapped: boolean }} */
+  this.current = () => ({
+    name: operation.name,
+    args: argInputs.map(({ value }) => value),
+    swapped: isSwapped
+  })
 }
