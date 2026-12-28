@@ -4,7 +4,6 @@ import { compute } from './geos/compute.js'
 import { withScope } from './geos/memory.js'
 import { isEmpty } from './util.js'
 
-const MAX_ARGS = 7
 const COLORS = { none: '#ffffff', match: '#ccffcc', mismatch: '#ffcccc' }
 
 export default function GeosOp (context) {
@@ -26,18 +25,10 @@ export default function GeosOp (context) {
   const readRequest = (swapped) => {
     const wktA = document.getElementById('input-a-text').value
     const wktB = document.getElementById('input-b-text').value
-    const args = []
-    for (let i = 2; i <= MAX_ARGS; i++) {
-      const argText = document.getElementById(`arg${i}-text`)
-      const isVisible = document.getElementById(`arg${i}-div`).style.display !== 'none'
-      // Disabled fields stand for the geometries
-      if (isVisible && !argText.disabled) args.push(argText.value)
-    }
     return {
-      name: document.getElementById('operation-select').selectedOptions[0].text,
+      ...context.operationPanel.current(),
       a: swapped ? wktB : wktA,
       b: swapped ? wktA : wktB,
-      args,
       precision: {
         type: document.getElementById('precision-model-select').value,
         scale: parseFloat(document.getElementById('fixed-scale-text').value)
