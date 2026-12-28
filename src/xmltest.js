@@ -51,6 +51,9 @@ for (const name of [
   operations[name.toLowerCase()] = plain(name)
 }
 
+// Operations that tests with PreparedGeometryOperation run on a prepared geometry
+const preparedNames = { contains: 'preparedContains', covers: 'preparedCovers', intersects: 'preparedIntersects' }
+
 // With a single geometry, a union is a unary union
 const unaryNames = { union: 'unaryUnion', unionPrec: 'unaryUnionPrec' }
 
@@ -65,7 +68,12 @@ const parsePrecision = (node) => {
   return { type: type || 'FLOATING' }
 }
 
-const parseOp = (op, geoms, precision) => {
+const resolveName = (operation, isUnary, isPrepared) => {
+  if (!operation) return null
+  return (isUnary && unaryNames[operation.name]) || (isPrepared && preparedNames[operation.name]) || operation.name
+}
+
+const parseOp = (op, geoms, { precision, prepared }) => {
   const xmlName = op.getAttribute('name')
   const geomArgs = []
   const args = []
@@ -77,10 +85,9 @@ const parseOp = (op, geoms, precision) => {
 
   const operation = operations[xmlName.toLowerCase()]
   const [first = 'A', second = first === 'A' ? 'B' : 'A'] = geomArgs
-  const isUnary = geomArgs.length < 2
   return {
     xmlName,
-    name: operation ? (isUnary && unaryNames[operation.name]) || operation.name : null,
+    name: resolveName(operation, geomArgs.length < 2, prepared),
     a: geoms[first],
     b: geoms[second],
     swapped: first === 'B',
@@ -95,18 +102,19 @@ const parseOp = (op, geoms, precision) => {
  */
 export const parseTestXml = (document) => {
   const precision = parsePrecision(document.getElementsByTagName('precisionModel')[0])
+  const prepared = lastSegment(childText(document, 'geometryOperation')) === 'PreparedGeometryOperation'
   return {
     precision,
     tolerance: parseFloat(childText(document, 'tolerance')) || 0,
     matcher: lastSegment(childText(document, 'resultMatcher')),
-    prepared: lastSegment(childText(document, 'geometryOperation')) === 'PreparedGeometryOperation',
+    prepared,
     cases: Array.from(document.getElementsByTagName('case'), (node) => {
       const geoms = { A: childText(node, 'a'), B: childText(node, 'b') }
       return {
         desc: childText(node, 'desc') ?? '',
         a: geoms.A,
         b: geoms.B,
-        tests: Array.from(node.getElementsByTagName('op'), op => parseOp(op, geoms, precision))
+        tests: Array.from(node.getElementsByTagName('op'), op => parseOp(op, geoms, { precision, prepared }))
       }
     })
   }

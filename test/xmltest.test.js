@@ -62,3 +62,11 @@ test('reads every op of every case in a real file', () => {
   assert.equal(parsed.cases.length, 20)
   assert.equal(parsed.cases.flatMap(c => c.tests).length, 57)
 })
+
+test('uses prepared operations when the file asks for them', () => {
+  const header = '<geometryOperation>org.x.PreparedGeometryOperation</geometryOperation>'
+  for (const [xmlName, name] of [['intersects', 'preparedIntersects'], ['contains', 'preparedContains'], ['covers', 'preparedCovers']]) {
+    assert.equal(first(`<op name="${xmlName}" arg1="A" arg2="B">true</op>`, header).name, name)
+  }
+  assert.equal(first('<op name="isValid" arg1="A">true</op>', header).name, 'isValid')
+})
