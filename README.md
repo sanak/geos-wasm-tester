@@ -23,6 +23,15 @@ npm install
 npm run dev
 ```
 
+### Test
+
+```sh
+npm run lint
+npm test
+```
+
+`npm test` also runs every GEOS/JTS test in `public/tests` and compares the outcome with `test/xml/baseline.json`, which lists the tests that are known not to pass. After an intended change, update it with `npm run test:baseline`.
+
 ### Contribution
 
 Contributions are welcome!
