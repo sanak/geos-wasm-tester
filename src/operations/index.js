@@ -1,4 +1,5 @@
 import * as basic from './basic.js'
+import { coverage } from './coverage.js'
 
 /**
  * @typedef {object} Operation
@@ -18,7 +19,8 @@ const groups = [
   { label: 'Distance', operations: basic.distance },
   { label: 'Spatial Relationship', operations: basic.relationship },
   { label: 'Overlay', operations: basic.overlay },
-  { label: 'Linear Referencing', operations: basic.linearReferencing }
+  { label: 'Linear Referencing', operations: basic.linearReferencing },
+  { label: 'Coverage', operations: coverage }
 ]
 
 const byName = new Map(

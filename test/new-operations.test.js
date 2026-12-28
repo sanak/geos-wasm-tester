@@ -89,3 +89,23 @@ test('nearestPoints of an empty geometry reports an error', () => {
 test('spanning tree of lines that all belong to it', () => {
   assert.deepEqual(run('minimumSpanningTree', LINE).parts, [LINE])
 })
+
+const LEFT = 'POLYGON ((0 0, 10 0, 10 10, 0 10, 0 0))'
+const COVERAGE = `GEOMETRYCOLLECTION (${LEFT}, POLYGON ((10 0, 20 0, 20 10, 10 10, 10 0)))`
+const OVERLAPPING = `GEOMETRYCOLLECTION (${LEFT}, POLYGON ((9 0, 20 0, 20 10, 9 10, 9 0)))`
+
+testShapes([
+  ['coverageUnion', COVERAGE, '', [], 'POLYGON ((10 0, 0 0, 0 10, 10 10, 20 10, 20 0, 10 0))'],
+  ['coverageClean', OVERLAPPING, '', [],
+    'GEOMETRYCOLLECTION (POLYGON ((9 0, 0 0, 0 10, 9 10, 10 10, 10 0, 9 0)), POLYGON ((10 10, 20 10, 20 0, 10 0, 10 10)))'],
+  ['coverageCleanWithParams', OVERLAPPING, '', ['0', '0', '1'],
+    'GEOMETRYCOLLECTION (POLYGON ((9 0, 0 0, 0 10, 9 10, 9 0)), POLYGON ((10 10, 20 10, 20 0, 10 0, 9 0, 9 10, 10 10)))'],
+  ['coverageEdges', COVERAGE, '', ['2'], 'MULTILINESTRING ((10 0, 10 10))'],
+  ['coverageSimplifyVW', COVERAGE, '', ['1', '0'], COVERAGE]
+])
+
+testValues([
+  ['coverageIsValid', COVERAGE, '', ['0'], 'true', []],
+  ['coverageIsValid', OVERLAPPING, '', ['0'], 'false',
+    ['LINESTRING (0 0, 10 0, 10 10, 0 10)', 'LINESTRING (20 10, 9 10, 9 0, 20 0)']]
+])
