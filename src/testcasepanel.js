@@ -3,6 +3,7 @@ import { parseTestXml } from './xmltest.js'
 
 export default function TestCasePanel (context) {
   const self = this
+  const testOpSelect = document.getElementById('test-op-select')
   let testXml = null
 
   this.init = () => {
@@ -13,6 +14,7 @@ export default function TestCasePanel (context) {
     const testCaseSelect = document.getElementById('test-case-select')
     loadTestXmlButton.addEventListener('click', loadTestXml)
     testCaseSelect.addEventListener('change', loadTestCase)
+    testOpSelect.addEventListener('change', runSelectedTest)
     return self
   }
 
@@ -49,6 +51,7 @@ export default function TestCasePanel (context) {
     const optsTestCase = document.getElementById('test-case-select').options
 
     optsTestCase.length = 1
+    testOpSelect.hidden = true
     testXml = null
 
     if (optsTestXml.selectedIndex === 0) {
@@ -67,13 +70,14 @@ export default function TestCasePanel (context) {
   const loadTestCase = () => {
     context.mapIoPanel.clearInput(true)
     context.mapIoPanel.clearOutput()
+    testOpSelect.hidden = true
 
     const caseIdx = document.getElementById('test-case-select').selectedIndex
     if (!testXml || caseIdx === 0) {
       return
     }
 
-    const { precision, tolerance, matcher, cases } = testXml
+    const { precision, cases } = testXml
     context.mapIoPanel.updatePrecisionModel(precision.type, precision.scale)
 
     const { a, b, tests } = cases[caseIdx - 1]
@@ -82,13 +86,32 @@ export default function TestCasePanel (context) {
       context.mapIoPanel.loadInput(context.geosOp.normalizeWkt(b), 'B')
     }
 
-    const { xmlName, name, args, swapped, expected } = tests[0]
-    if (name === null) {
-      alert(`"${xmlName}" operation not supported.`)
+    testOpSelect.replaceChildren(...tests.map(({ xmlName, name }, i) => {
+      const option = document.createElement('option')
+      option.text = `# ${i + 1} - ${xmlName}${name === null ? ' (not supported)' : ''}`
+      option.disabled = name === null
+      return option
+    }))
+    testOpSelect.hidden = tests.length < 2
+
+    const firstSupported = tests.findIndex(({ name }) => name !== null)
+    testOpSelect.selectedIndex = firstSupported
+    if (firstSupported === -1) {
+      if (tests.length > 0) alert(`"${tests[0].xmlName}" operation not supported.`)
       return
     }
+    runTest(tests[firstSupported])
+  }
+
+  const runTest = ({ name, args, swapped, expected }) => {
+    const { tolerance, matcher } = testXml
     context.operationPanel.select(name, args)
     context.geosOp.compute({ expected: formatExpected(expected), tolerance, matcher, swapped })
+  }
+
+  const runSelectedTest = () => {
+    const caseIdx = document.getElementById('test-case-select').selectedIndex
+    runTest(testXml.cases[caseIdx - 1].tests[testOpSelect.selectedIndex])
   }
 
   const formatExpected = (expected) => isWkt(expected) ? context.geosOp.normalizeWkt(expected) : expected
