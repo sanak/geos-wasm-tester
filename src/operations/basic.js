@@ -113,15 +113,12 @@ export const overlay = [
   op('intersectionPrec', AB, 'geometry', [gridSize]),
   op('symDifferencePrec', AB, 'geometry', [gridSize]),
   op('unionPrec', AB, 'geometry', [gridSize]),
-  // Fixed in the next stage: ignores the grid size
-  op('unaryUnionPrec', A, 'geometry', [gridSize], { run: ({ fn, geoms }) => fn(...geoms, NaN) }),
+  op('unaryUnionPrec', A, 'geometry', [gridSize]),
   op('node', A, 'geometry'),
-  // Fixed in the next stage: takes a geometry instead of a rectangle
-  op('clipByRect', AB, 'geometry')
+  op('clipByRect', A, 'geometry', [float('X Min', 0), float('Y Min', 0), float('X Max', 100), float('Y Max', 100)])
 ]
 
 export const linearReferencing = [
   op('interpolate', A, 'geometry', [float('Distance', 10)]),
-  // Fixed in the next stage: returns a distance, not a boolean
-  op('project', AB, 'boolean')
+  op('project', AB, 'float')
 ]

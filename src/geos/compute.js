@@ -12,8 +12,10 @@ const parseArg = ({ label, type, default: defaultValue, min, max }, text = defau
 
 const readGeometry = ({ geos, scope }, wkt, precision) => {
   const geom = scope.readWkt(wkt)
-  if (precision?.type !== 'FIXED' || isNaN(precision.scale)) return geom
-  return scope.own(geos.GEOSGeom_setPrecision(geom, Number(precision.scale), 0))
+  if (precision?.type !== 'FIXED') return geom
+  if (!(precision.scale > 0)) throw new Error('Scale must be a positive number.')
+  // Only round the coordinates: the other modes also repair invalid input
+  return scope.own(geos.GEOSGeom_setPrecision(geom, 1 / precision.scale, geos.GEOSPrecisionRules.GEOS_PREC_NO_TOPO))
 }
 
 const callFunction = ({ fn, geoms, args }) => fn(...geoms, ...args)
