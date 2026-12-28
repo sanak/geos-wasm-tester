@@ -200,7 +200,7 @@ export default function TestCasePanel (context) {
       context.mapIoPanel.loadInput(b, 'B')
     }
     if (context.operationPanel.updateOperation(opname, arg1, arg2, arg3, arg4, arg5, arg6, arg7)) {
-      context.geosOp.compute(expected)
+      context.geosOp.compute({ expected })
     }
   }
 }
