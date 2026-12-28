@@ -109,3 +109,17 @@ testValues([
   ['coverageIsValid', OVERLAPPING, '', ['0'], 'false',
     ['LINESTRING (0 0, 10 0, 10 10, 0 10)', 'LINESTRING (20 10, 9 10, 9 0, 20 0)']]
 ])
+
+test('coverage operations reject a single polygon instead of crashing', () => {
+  for (const name of ['coverageUnion', 'coverageClean', 'coverageCleanWithParams', 'coverageEdges', 'coverageSimplifyVW', 'coverageIsValid']) {
+    assert.throws(() => run(name, LEFT), new RegExp(`${name} needs a GEOMETRYCOLLECTION or MULTIPOLYGON`), name)
+  }
+})
+
+test('coverage operations accept a multi polygon', () => {
+  const multi = `MULTIPOLYGON (${LEFT.slice(8)}, ((10 0, 20 0, 20 10, 10 10, 10 0)))`
+  for (const name of ['coverageUnion', 'coverageClean', 'coverageCleanWithParams', 'coverageEdges', 'coverageSimplifyVW']) {
+    assert.equal(run(name, multi).type, 'wkt', name)
+  }
+  assert.equal(run('coverageIsValid', multi).value, 'true')
+})

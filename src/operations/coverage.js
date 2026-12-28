@@ -1,7 +1,21 @@
 import { flag, float, int } from './args.js'
 
-const op = (name, result, args = [], run) => ({
-  name, fn: 'GEOS' + name[0].toUpperCase() + name.slice(1), inputs: ['A'], args, result, run
+const callFunction = ({ fn, geoms, args }) => fn(...geoms, ...args)
+
+const op = (name, result, args = [], run = callFunction) => ({
+  name,
+  fn: 'GEOS' + name[0].toUpperCase() + name.slice(1),
+  inputs: ['A'],
+  args,
+  result,
+  run: (ctx) => {
+    // Some of these functions crash inside WASM on a single geometry
+    const { GEOS_MULTIPOLYGON, GEOS_GEOMETRYCOLLECTION } = ctx.geos.GEOSGeomTypes
+    if (![GEOS_MULTIPOLYGON, GEOS_GEOMETRYCOLLECTION].includes(ctx.geos.GEOSGeomTypeId(ctx.geoms[0]))) {
+      throw new Error(`${name} needs a GEOMETRYCOLLECTION or MULTIPOLYGON.`)
+    }
+    return run(ctx)
+  }
 })
 
 const cleanWithParams = ({ geos, scope, fn, geoms, args: [snappingDistance, gapMaximumWidth, mergeStrategy] }) => {
