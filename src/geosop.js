@@ -1,6 +1,6 @@
 import { isEmpty } from './util.js'
-import initGeosJs from '../geos-wasm/docs/assets/geos.esm.js'
-// import initGeosJs from 'https://cdn.skypack.dev/geos-wasm'
+import initGeosJs from 'geos-wasm'
+import { withScope } from './geos/memory.js'
 
 export default function GeosOp (context) {
   const self = this
@@ -19,11 +19,16 @@ export default function GeosOp (context) {
     }
   }
 
+  const readWkt = (wkt) => withScope(geos, ({ cstr }) => geos.GEOSWKTReader_read(reader, cstr(wkt)))
+
+  const writeWkt = (geom) => takeString(geos.GEOSWKTWriter_write(writer, geom))
+
+  const takeString = (ptr) => withScope(geos, (scope) => scope.takeString(ptr))
+
   this.normalizeWkt = (wkt) => {
-    const geom = geos.GEOSWKTReader_read(reader, wkt)
+    const geom = readWkt(wkt)
     try {
-      const formatted = geos.GEOSWKTWriter_write(writer, geom)
-      return formatted
+      return writeWkt(geom)
     } finally {
       if (geom > 0) {
         geos.GEOSGeom_destroy(geom)
@@ -35,14 +40,7 @@ export default function GeosOp (context) {
     if (isEmpty(wkt)) {
       return 0
     }
-    // const size = wkt.length + 1
-    // const wktPtr = geos.Module._malloc(size)
-    // // const wktArr = new Uint8Array(geos.Module.intArrayFromString(wkt))
-    // // geos.Module.HEAPU8.set(wktArr, wktPtr)
-    // geos.Module.stringToUTF8(wkt, wktPtr, size)
-    // const geom = geos.GEOSWKTReader_read(reader, wktPtr)
-    // geos.Module._free(wktPtr)
-    const geom = geos.GEOSWKTReader_read(reader, wkt)
+    const geom = readWkt(wkt)
 
     if (document.getElementById('precision-model-select').value === 'FIXED') {
       let scale = document.getElementById('fixed-scale-text').value
@@ -62,11 +60,7 @@ export default function GeosOp (context) {
     }
 
     geos.GEOSNormalize(geom)
-    // const wktPtr = geos.GEOSWKTWriter_write(writer, geom)
-    // const wkt = geos.Module.UTF8ToString(wktPtr)
-    // geos.GEOSFree(wktPtr)
-    const wkt = geos.GEOSWKTWriter_write(writer, geom)
-    return wkt
+    return writeWkt(geom)
   }
 
   const getGeometryArguments = (fncname, isBinary) => {
@@ -221,11 +215,7 @@ export default function GeosOp (context) {
             } else {
               geoms.push(geomA)
             }
-            const geomPtrs = new Int32Array(geoms)
-            const geomVecPtr = geos.Module._malloc(geomPtrs.length * geomPtrs.BYTES_PER_ELEMENT)
-            geos.Module.HEAP32.set(geomPtrs, geomVecPtr >> 2)
-            geomResult = geos[fncname](geomVecPtr, geoms.length)
-            geos.Module._free(geomVecPtr)
+            geomResult = withScope(geos, ({ pointers }) => geos[fncname](pointers(geoms), geoms.length))
             result = geomToWkt(geomResult)
             updateOutput(result, expected, 'wkt')
           }
@@ -330,7 +320,7 @@ export default function GeosOp (context) {
         // simple binary (return scalar (string))
         case 'relate':
           [geomA, geomB] = getGeometryArguments(fncname, true)
-          result = geos[fncname](geomA, geomB)
+          result = takeString(geos[fncname](geomA, geomB))
           updateOutput(result, expected, 'string')
           break
         // has arguments
@@ -391,7 +381,7 @@ export default function GeosOp (context) {
             geos.GEOSBufferParams_setMitreLimit(bufferParams, mitreLimit)
             geos.GEOSBufferParams_setSingleSided(bufferParams, isSingleSided)
             geomResult = geos[fncname](geomA, bufferParams, width)
-            geos.GEOSFree(bufferParams)
+            geos.GEOSBufferParams_destroy(bufferParams)
             result = geomToWkt(geomResult)
             updateOutput(result, expected, 'wkt')
           }
@@ -476,7 +466,7 @@ export default function GeosOp (context) {
           {
             [geomA, geomB] = getGeometryArguments(fncname, true)
             const pattern = getArgumentValue(3, 'string')
-            result = geos[fncname](geomA, geomB, pattern)
+            result = withScope(geos, ({ cstr }) => geos[fncname](geomA, geomB, cstr(pattern)))
             updateOutput(result, expected, 'boolean')
           }
           break
@@ -484,7 +474,7 @@ export default function GeosOp (context) {
           {
             [geomA, geomB] = getGeometryArguments(fncname, true)
             const bnr = getArgumentValue(3, 'int', 1, 4)
-            result = geos[fncname](geomA, geomB, bnr)
+            result = takeString(geos[fncname](geomA, geomB, bnr))
             updateOutput(result, expected, 'string')
           }
           break
