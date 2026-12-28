@@ -1,5 +1,3 @@
-import { isEmpty } from './util.js'
-
 export default function OperationPanel (context) {
   const self = this
 
@@ -27,14 +25,20 @@ export default function OperationPanel (context) {
     argText.disabled = disabled
   }
 
-  const setArgumentValue = (idx, value) => {
-    if (!isEmpty(value)) {
-      const argText = document.getElementById(`arg${idx}-text`)
-      argText.value = value
-    }
+  /** Selects an operation and fills in its arguments, in order. */
+  this.select = (name, args = []) => {
+    if (!self.updateOperation(name)) return false
+    const argTexts = [1, 2, 3, 4, 5, 6, 7]
+      .filter(idx => document.getElementById(`arg${idx}-div`).style.display !== 'none')
+      .map(idx => document.getElementById(`arg${idx}-text`))
+      .filter(argText => !argText.disabled)
+    args.forEach((value, i) => {
+      if (argTexts[i]) argTexts[i].value = value
+    })
+    return true
   }
 
-  this.updateOperation = (opname, arg1, arg2, arg3, arg4, arg5, arg6, arg7) => {
+  this.updateOperation = (opname) => {
     const operationSelect = document.getElementById('operation-select')
     let fncName = operationSelect.value
     if (operationSelect.selectedIndex >= 0 &&
@@ -202,13 +206,6 @@ export default function OperationPanel (context) {
         alert('"' + opname + '" operation not supported.')
         return false
     }
-    setArgumentValue(1, arg1)
-    setArgumentValue(2, arg2)
-    setArgumentValue(3, arg3)
-    setArgumentValue(4, arg4)
-    setArgumentValue(5, arg5)
-    setArgumentValue(6, arg6)
-    setArgumentValue(7, arg7)
     return true
   }
 }
