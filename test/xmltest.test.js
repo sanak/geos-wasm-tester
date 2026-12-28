@@ -34,6 +34,10 @@ test('fills in defaults for buffers', () => {
   assert.deepEqual(first('<op name="buffersinglesided" arg1="a" arg2="7" arg3="3" arg4="right">x</op>').args, ['7', '8', '1', '2', '0'])
 })
 
+test('does not invent a buffer width when the XML has none', () => {
+  assert.deepEqual(first('<op name="buffer" arg1="A" arg3="60">x</op>').args, ['', '8'])
+})
+
 test('uses the precision model for NG overlays', () => {
   const op = '<op name="unionNG" arg1="A" arg2="B">x</op>'
   assert.deepEqual(first(op).args, ['0'])

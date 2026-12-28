@@ -11,7 +11,7 @@ const overlayNG = (args, precision) => {
 const plain = (name) => ({ name, args: args => args })
 const overlay = (name) => ({ name, args: overlayNG })
 const operations = {
-  buffer: { name: 'buffer', args: ([width, segments = QUADRANT_SEGMENTS]) => [width, segments] },
+  buffer: { name: 'buffer', args: ([width = '', segments = QUADRANT_SEGMENTS]) => [width, segments] },
   buffermitredjoin: { name: 'bufferWithParams', args: ([width]) => [width, QUADRANT_SEGMENTS, '1', '2', '10', '0'] },
   buffersinglesided: {
     name: 'singleSidedBuffer',
