@@ -16,8 +16,8 @@ test('finds operations regardless of case', () => {
   assert.equal(findOperation('nope'), undefined)
 })
 
-test('keeps the operations of the previous version', () => {
-  assert.equal(operations.length, 71)
+test('has all operations', () => {
+  assert.equal(operations.length, 102)
 })
 
 test('default arguments are valid', () => {
@@ -36,6 +36,7 @@ test('rejects arguments that are blank, not numeric or out of range', () => {
   assert.throws(() => run('buffer', 'POINT (0 0)', '', ['', '8']), /Width must be a number/)
   assert.throws(() => run('buffer', 'POINT (0 0)', '', ['abc', '8']), /Width must be a number/)
   assert.throws(() => run('buffer', 'POINT (0 0)', '', ['1', '2.5']), /Quadrant Segs must be an integer/)
+  assert.throws(() => run('subdivideByGrid', 'POINT (0 0)', '', ['0', '0', '1', '1', '0']), /NX must be at least 1/)
   assert.throws(() => run('setPrecision', 'POINT (0 0)', '', ['1', '9']), /Flags must be between 0 and 2/)
 })
 

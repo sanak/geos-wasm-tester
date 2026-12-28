@@ -24,6 +24,11 @@ test('passes an array of geometry pointers', () => {
   assert.equal(wkt, 'POLYGON ((1 0, 0 0, 1 1, 1 0))')
 })
 
+test('releases a geometry once even if it is registered twice', () => {
+  const wkt = withScope(geos, s => s.writeWkt(s.own(s.own(s.readWkt('POINT (1 2)')))))
+  assert.equal(wkt, 'POINT (1 2)')
+})
+
 test('releases in reverse order when the callback throws', () => {
   const order = []
   assert.throws(() => withScope(geos, s => {

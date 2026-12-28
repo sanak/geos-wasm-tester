@@ -8,8 +8,12 @@ export const withScope = (geos, fn) => {
   const releases = []
   const defer = (release) => { releases.push(release) }
 
+  const owned = new Set()
   const own = (geom) => {
-    if (geom) defer(() => geos.GEOSGeom_destroy(geom))
+    if (geom && !owned.has(geom)) {
+      owned.add(geom)
+      defer(() => geos.GEOSGeom_destroy(geom))
+    }
     return geom
   }
 
@@ -41,6 +45,17 @@ export const withScope = (geos, fn) => {
     return ptr
   }
 
+  /** Allocates pointers for GEOS to fill in, initially null. */
+  const outPointers = (count) => {
+    const ptrs = Array.from({ length: count }, () => pointers([0]))
+    return { ptrs, read: () => ptrs.map(ptr => geos.readPointer(ptr)) }
+  }
+
+  const outDoubles = (count) => {
+    const ptrs = Array.from({ length: count }, () => alloc(8))
+    return { ptrs, read: () => ptrs.map(ptr => geos.Module.getValue(ptr, 'double')) }
+  }
+
   let reader, writer
   const readWkt = (wkt) => {
     if (!reader) {
@@ -58,7 +73,7 @@ export const withScope = (geos, fn) => {
   }
 
   try {
-    return fn({ defer, own, alloc, cstr, takeString, pointers, readWkt, writeWkt })
+    return fn({ defer, own, alloc, cstr, takeString, pointers, outPointers, outDoubles, readWkt, writeWkt })
   } finally {
     while (releases.length > 0) releases.pop()()
   }

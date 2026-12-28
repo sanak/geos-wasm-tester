@@ -7,6 +7,7 @@ const parseArg = ({ label, type, default: defaultValue, min, max }, text = defau
   const value = Number(text)
   if (String(text).trim() === '' || isNaN(value)) throw new Error(`${label} must be a number.`)
   if (type === 'int' && !Number.isInteger(value)) throw new Error(`${label} must be an integer.`)
+  if (max === undefined && value < min) throw new Error(`${label} must be at least ${min}.`)
   if (value < min || value > max) throw new Error(`${label} must be between ${min} and ${max}.`)
   return value
 }
@@ -37,11 +38,13 @@ const readers = {
   float: (ctx, call) => ({ type: 'float', value: call(ctx) }),
   // Writes a double to a pointer passed as the last argument
   floatOut: (ctx, call) => {
-    const ptr = ctx.scope.alloc(8)
-    call({ ...ctx, args: [...ctx.args, ptr] })
-    return { type: 'float', value: ctx.geos.Module.getValue(ptr, 'double') }
+    const { ptrs, read } = ctx.scope.outDoubles(1)
+    call({ ...ctx, args: [...ctx.args, ...ptrs] })
+    return { type: 'float', value: read()[0] }
   },
-  string: (ctx, call) => ({ type: 'string', value: ctx.scope.takeString(call(ctx)) })
+  string: (ctx, call) => ({ type: 'string', value: ctx.scope.takeString(call(ctx)) }),
+  // `run` returns a text and the WKT to draw with it
+  detail: (ctx, call) => ({ type: 'string', ...call(ctx) })
 }
 
 /**
@@ -64,7 +67,8 @@ export const compute = (geos, { name, a, b, args = [], precision }) => {
   return withScope(geos, (scope) => {
     const geoms = operation.inputs.map(input => readGeometry({ geos, scope }, wkts[input], precision))
     const ctx = { geos, scope, fn: geos[operation.fn], geoms, args: values }
-    const result = readers[operation.result](ctx, operation.run ?? callFunction)
-    return { ...result, parts: result.type === 'wkt' ? displayParts(geos, result.value) : [] }
+    const { type, value, shape } = readers[operation.result](ctx, operation.run ?? callFunction)
+    const drawn = type === 'wkt' ? value : shape
+    return { type, value, parts: drawn ? displayParts(geos, drawn) : [] }
   })
 }
