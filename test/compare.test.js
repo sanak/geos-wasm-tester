@@ -23,6 +23,8 @@ test('applies the tolerance to geometries and numbers', () => {
 
 test('accepts infinite numbers', () => {
   assert.equal(same({ type: 'float', value: Infinity }, 'Infinity'), true)
+  // JTS writes Double.MAX_VALUE where GEOS returns infinity
+  assert.equal(same({ type: 'float', value: Infinity }, '1.7976931348623157E308'), true)
 })
 
 test('compares booleans and strings ignoring case and surrounding space', () => {

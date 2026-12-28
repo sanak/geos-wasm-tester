@@ -40,8 +40,12 @@ export const compareResult = (geos, { type, value }, expected, { tolerance = 0, 
   switch (type) {
     case 'wkt':
       return compareGeometries(geos, value, expected, { tolerance, matcher, distance })
-    case 'float':
-      return value === Number(expected) || Math.abs(value - Number(expected)) <= tolerance
+    case 'float': {
+      const number = Number(expected)
+      // JTS writes Double.MAX_VALUE where GEOS returns infinity
+      if (value === Infinity) return number >= Number.MAX_VALUE
+      return Math.abs(value - number) <= tolerance
+    }
     default:
       return String(value).toLowerCase() === expected.trim().toLowerCase()
   }
