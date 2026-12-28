@@ -1,4 +1,5 @@
 import { findOperation } from '../operations/index.js'
+import { displayParts } from './display.js'
 import { withScope } from './memory.js'
 
 const parseArg = ({ label, type, default: defaultValue, min, max }, text = defaultValue) => {
@@ -47,7 +48,8 @@ const readers = {
  * Runs one GEOS operation. Throws an Error on invalid input or a GEOS failure.
  * @param {object} geos
  * @param {{ name: string, a: string, b?: string, args?: string[], precision?: { type: string, scale?: number } }} request
- * @returns {{ type: 'wkt'|'boolean'|'float'|'string', value: string|boolean|number }}
+ * @returns {{ type: 'wkt'|'boolean'|'float'|'string', value: string|boolean|number, parts: string[] }}
+ *   `parts` are the geometries to draw, as WKT
  */
 export const compute = (geos, { name, a, b, args = [], precision }) => {
   const operation = findOperation(name)
@@ -62,6 +64,7 @@ export const compute = (geos, { name, a, b, args = [], precision }) => {
   return withScope(geos, (scope) => {
     const geoms = operation.inputs.map(input => readGeometry({ geos, scope }, wkts[input], precision))
     const ctx = { geos, scope, fn: geos[operation.fn], geoms, args: values }
-    return readers[operation.result](ctx, operation.run ?? callFunction)
+    const result = readers[operation.result](ctx, operation.run ?? callFunction)
+    return { ...result, parts: result.type === 'wkt' ? displayParts(geos, result.value) : [] }
   })
 }

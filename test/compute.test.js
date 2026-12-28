@@ -5,9 +5,9 @@ import { geos, run } from './helpers.js'
 const SQUARE = 'POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))'
 
 test('returns typed values', () => {
-  assert.deepEqual(run('area', SQUARE), { type: 'float', value: 4 })
-  assert.deepEqual(run('intersects', 'POINT (0 0)', 'POINT (0 0)'), { type: 'boolean', value: true })
-  assert.deepEqual(run('relate', 'POINT (0 0)', 'POINT (0 0)'), { type: 'string', value: '0FFFFFFF2' })
+  assert.partialDeepStrictEqual(run('area', SQUARE), { type: 'float', value: 4 })
+  assert.partialDeepStrictEqual(run('intersects', 'POINT (0 0)', 'POINT (0 0)'), { type: 'boolean', value: true })
+  assert.partialDeepStrictEqual(run('relate', 'POINT (0 0)', 'POINT (0 0)'), { type: 'string', value: '0FFFFFFF2' })
 })
 
 test('ignores the case of the operation name', () => {
@@ -15,7 +15,7 @@ test('ignores the case of the operation name', () => {
 })
 
 test('returns geometries as GEOS produced them, without normalizing', () => {
-  assert.deepEqual(run('reverse', 'LINESTRING (0 0, 10 0)'), { type: 'wkt', value: 'LINESTRING (10 0, 0 0)' })
+  assert.partialDeepStrictEqual(run('reverse', 'LINESTRING (0 0, 10 0)'), { type: 'wkt', value: 'LINESTRING (10 0, 0 0)' })
 })
 
 test('passes arguments in order', () => {

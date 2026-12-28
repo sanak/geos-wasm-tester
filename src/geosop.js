@@ -1,6 +1,7 @@
 import initGeosJs from 'geos-wasm'
 import { compareResult } from './geos/compare.js'
 import { compute } from './geos/compute.js'
+import { displayParts } from './geos/display.js'
 import { withScope } from './geos/memory.js'
 import { isEmpty } from './util.js'
 
@@ -21,6 +22,8 @@ export default function GeosOp (context) {
   }
 
   this.normalizeWkt = (wkt) => withScope(geos, scope => scope.writeWkt(scope.readWkt(wkt)))
+
+  this.displayParts = (wkt) => displayParts(geos, wkt)
 
   const readRequest = (swapped) => {
     const wktA = document.getElementById('input-a-text').value
@@ -49,9 +52,10 @@ export default function GeosOp (context) {
     resultText.style.backgroundColor = color
     expectedText.style.backgroundColor = color
 
-    if (result.type === 'wkt') {
-      context.mapIoPanel.loadOutput(result.value, expected)
-    }
+    context.mapIoPanel.loadOutput({
+      result: result.parts,
+      expected: result.type === 'wkt' && !isEmpty(expected) ? self.displayParts(expected) : []
+    })
   }
 
   /**

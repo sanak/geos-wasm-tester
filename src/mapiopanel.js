@@ -17,9 +17,11 @@ import { createStringXY } from 'ol/coordinate.js'
 import { defaults as defaultControls } from 'ol/control.js'
 import {
   buffer,
+  createEmpty,
   extend,
   // getCenter,
-  getSize
+  getSize,
+  isEmpty as isEmptyExtent
 } from 'ol/extent.js'
 import CircleStyle from 'ol/style/Circle.js'
 import Fill from 'ol/style/Fill.js'
@@ -69,7 +71,12 @@ export default function MapIoPanel (context) {
     })
     const loadInputButton = document.getElementById('load-input-button')
     loadInputButton.addEventListener('click', () => {
-      self.loadInput()
+      try {
+        self.loadInput()
+      } catch (e) {
+        console.error(e)
+        alert(e.message)
+      }
     })
     const outputTypeRadios = document.querySelectorAll('input[type="radio"][name="output-type"]')
     for (const outputTypeRadio of outputTypeRadios) {
@@ -298,56 +305,14 @@ export default function MapIoPanel (context) {
     return str
   }
 
-  const featureFromWkt = (wkt) => {
-    if (isEmpty(wkt)) {
-      return null
+  const zoomToFeatures = (features) => {
+    const extent = createEmpty()
+    features.forEach(feature => extend(extent, feature.getGeometry().getExtent()))
+    if (isEmptyExtent(extent)) {
+      return
     }
-    // Allow EMPTY in multi geometries to avoid OpenLayers WKT parse error
-    if (wkt.startsWith('MULTI') || wkt.startsWith('GEOMETRYCOLLECTION')) {
-      if (wkt.indexOf('EMPTY') > 0 && wkt.indexOf('(') > 0) {
-        wkt = wkt.replace(/,?\s?EMPTY/g, '')
-      }
-    }
-    const feature = wktFormat.readFeature(wkt)
-    return feature
-  }
-
-  const zoomToExtent = (feature, isFull) => {
-    let extent = null
-    if (!isEmpty(feature) && !isFull) {
-      if (feature.constructor !== Array) {
-        extent = feature.getGeometry().getExtent()
-      } else {
-        for (let i = 0; i < feature.length; i++) {
-          if (!isEmpty(feature[i])) {
-            if (isEmpty(extent)) {
-              extent = feature[i].getGeometry().getExtent()
-            } else {
-              extent = extend(extent, feature[i].getGeometry().getExtent())
-            }
-          }
-        }
-      }
-    } else if (isFull) {
-      const features = [ALayer, BLayer, resultLayer, expectedLayer].flatMap((layer) => {
-        return layer.getSource().getFeatures()
-      })
-      for (let i = 0; i < features.length; i++) {
-        if (!isEmpty(features[i])) {
-          if (isEmpty(extent)) {
-            extent = features[i].getGeometry().getExtent()
-          } else {
-            extent = extend(extent, features[i].getGeometry().getExtent())
-          }
-        }
-      }
-    }
-    if (!isEmpty(extent)) {
-      const size = getSize(extent)
-      const max = Math.max(size[0], size[1])
-      extent = buffer(extent, max * 0.2)
-      map.getView().fit(extent)
-    }
+    const size = getSize(extent)
+    map.getView().fit(buffer(extent, Math.max(size[0], size[1]) * 0.2))
   }
 
   const displayInputGeometries = (visible) => {
@@ -431,54 +396,31 @@ export default function MapIoPanel (context) {
     if (isEmpty(type)) {
       type = state.inputType
     }
-    const inputAText = document.getElementById('input-a-text')
-    const inputBText = document.getElementById('input-b-text')
-    if (type === 'A') {
-      if (isEmpty(wkt)) {
-        wkt = inputAText.value
-      } else {
-        inputAText.value = wkt
-      }
-    } else if (type === 'B') {
-      if (isEmpty(wkt)) {
-        wkt = inputBText.value
-      } else {
-        inputBText.value = wkt
-      }
+    const inputText = document.getElementById(type === 'A' ? 'input-a-text' : 'input-b-text')
+    if (isEmpty(wkt)) {
+      wkt = inputText.value
     }
-    const feature = featureFromWkt(wkt)
-    if (feature) {
-      if (type === 'A') {
-        ALayer.getSource().clear()
-        ALayer.getSource().un('addfeature', onInputFeatureChanged)
-        ALayer.getSource().addFeature(feature)
-        ALayer.getSource().on('addfeature', onInputFeatureChanged)
-      } else if (type === 'B') {
-        BLayer.getSource().clear()
-        BLayer.getSource().un('addfeature', onInputFeatureChanged)
-        BLayer.getSource().addFeature(feature)
-        BLayer.getSource().on('addfeature', onInputFeatureChanged)
-      }
-      zoomToExtent(feature, false)
+    if (isEmpty(wkt)) {
+      return
     }
+    const features = context.geosOp.displayParts(wkt).map(part => wktFormat.readFeature(part))
+    const source = (type === 'A' ? ALayer : BLayer).getSource()
+    source.clear()
+    source.un('addfeature', onInputFeatureChanged)
+    source.addFeatures(features)
+    source.on('addfeature', onInputFeatureChanged)
+    // Changing the layer rewrites the text, so restore what was entered
+    inputText.value = wkt
+    zoomToFeatures(features)
   }
 
-  this.loadOutput = (result, expected) => {
-    if (!isEmpty(result)) {
-      const feature = featureFromWkt(result)
-      if (feature) {
-        resultLayer.getSource().clear()
-        resultLayer.getSource().addFeature(feature)
-      }
+  /** Draws the result and the expected geometry, each given as WKT parts. */
+  this.loadOutput = ({ result = [], expected = [] }) => {
+    for (const [layer, parts] of [[resultLayer, result], [expectedLayer, expected]]) {
+      layer.getSource().clear()
+      layer.getSource().addFeatures(parts.map(part => wktFormat.readFeature(part)))
     }
-    if (!isEmpty(expected)) {
-      const feature = featureFromWkt(expected)
-      if (feature) {
-        expectedLayer.getSource().clear()
-        expectedLayer.getSource().addFeature(feature)
-      }
-    }
-    zoomToExtent(null, true)
+    zoomToFeatures([ALayer, BLayer, resultLayer, expectedLayer].flatMap(layer => layer.getSource().getFeatures()))
   }
 
   this.clearInput = (isAll) => {
