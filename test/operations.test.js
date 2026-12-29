@@ -79,3 +79,21 @@ test('rejects a scale that is not a positive number', () => {
   assert.throws(() => run('clone', 'POINT (1 1)', '', [], fixed(0)), /Scale must be a positive number/)
   assert.throws(() => run('clone', 'POINT (1 1)', '', [], fixed(NaN)), /Scale must be a positive number/)
 })
+
+test('choices match the enums of GEOS', () => {
+  const enums = {
+    'End Cap Style': geos.GEOSBufCapStyles,
+    'Join Style': geos.GEOSBufJoinStyles,
+    Method: geos.GEOSMakeValidMethods,
+    Flags: geos.GEOSPrecisionRules,
+    Mode: geos.GEOSPolygonHullParameterModes,
+    'Boundary Node Rule': geos.GEOSRelateBoundaryNodeRules,
+    'Overlap Merge': geos.GEOSOverlapMerge
+  }
+  const args = operations.flatMap(({ args }) => args).filter(({ choices }) => choices)
+  for (const { label, choices } of args) {
+    // The edge types are only documented, geos-wasm has no enum for them
+    const values = label === 'Edge Type' ? [0, 1, 2] : [...new Set(Object.values(enums[label]))]
+    assert.deepEqual(choices.map(({ value }) => value), values, label)
+  }
+})

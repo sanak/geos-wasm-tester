@@ -91,19 +91,24 @@ option.binary {
   flex: 1;
 }
 .arg {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.3em;
   align-items: center;
 }
 .arg > label {
   text-align: right;
-  flex: 1;
-  width: 0;
 }
-.arg > input {
-  margin-left: 0.3em;
+.arg > input[type="text"],
+.arg > select {
+  box-sizing: border-box;
+  width: 100%;
+}
+.arg > input[type="text"] {
   text-align: right;
-  flex: 1;
-  width: 0;
+}
+.arg > input[type="checkbox"] {
+  justify-self: start;
 }
 .compute {
   text-align: center;
@@ -209,11 +214,16 @@ p {
     flex-wrap: wrap;
     gap: 0.3em;
   }
+  .arg {
+    display: flex;
+  }
   .arg > label {
     text-align: left;
-    width: auto;
   }
-  .arg > input {
+  .arg > input[type="text"] {
     width: 100px;
+  }
+  .arg > select {
+    width: auto;
   }
 }
