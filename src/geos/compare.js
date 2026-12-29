@@ -28,7 +28,7 @@ const compareBuffers = (geos, scope, actual, expected, distance) => {
 const compareGeometries = (geos, value, expected, { tolerance, matcher, distance }) =>
   withScope(geos, (scope) => {
     // These are private copies, so normalizing does not affect what is displayed
-    const geoms = [value, expected].map(scope.readWkt)
+    const geoms = [value, expected].map(scope.readGeom)
     if (matcher === 'BufferResultMatcher') return compareBuffers(geos, scope, ...geoms, distance)
     geoms.forEach(geom => geos.GEOSNormalize(geom))
     if (geos.GEOSEqualsExact(...geoms, tolerance) === 1) return true

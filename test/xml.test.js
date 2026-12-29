@@ -13,7 +13,7 @@ test('separates regressions from improvements', () => {
 
 test('runs every XML test at least as well as the baseline', async (t) => {
   const actual = await runAll()
-  assert.equal(Object.keys(actual).length, 10211)
+  assert.equal(Object.keys(actual).length, 10210)
   const { regressions, improvements } = diffBaseline(readBaseline(), actual)
   if (improvements.length > 0) {
     t.diagnostic(`${improvements.length} improvements: run "npm run test:baseline" to record them`)

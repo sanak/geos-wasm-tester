@@ -53,7 +53,7 @@ const polygonizeFull = ({ scope, fn, geoms }) => {
   const { ptrs, read } = scope.outPointers(3)
   const polygons = scope.own(fn(...geoms, ...ptrs))
   const parts = [polygons, ...read().map(scope.own)]
-  return scope.readWkt(`GEOMETRYCOLLECTION (${parts.map(scope.writeWkt).join(', ')})`)
+  return scope.readGeom(`GEOMETRYCOLLECTION (${parts.map(scope.writeWkt).join(', ')})`)
 }
 
 const collectionOf = (scope, geoms) => geoms.length > 0
@@ -66,7 +66,7 @@ const minimumSpanningTree = (ctx) => {
   const components = withMembers(ctx)
   scope.defer(() => geos.GEOSFree(components))
   const edges = membersOf(geos, geom).filter((_, i) => geos.readPointer(components + i * geos.pointerSize) > 0)
-  return scope.readWkt(collectionOf(scope, edges))
+  return scope.readGeom(collectionOf(scope, edges))
 }
 
 const nearestPoints = ({ geos, fn, geoms }) => {

@@ -43,7 +43,7 @@ Add an entry to a file in `src/operations/` and a test in `test/`. `result` sele
 
 ### GEOS memory
 
-Pointers returned by GEOS must be freed. Everything runs inside `withScope` (`src/geos/memory.js`), which releases what was registered in reverse order, also after an error. Use `scope.own(geom)`, `scope.takeString(ptr)`, `scope.outPointers(n)` and `scope.defer(fn)`; the readers in `compute.js` already own the geometry that `run` returns.
+Pointers returned by GEOS must be freed. Everything runs inside `withScope` (`src/geos/memory.js`), which releases what was registered in reverse order, also after an error. Use `scope.readGeom(text)` (WKT or hexadecimal WKB), `scope.own(geom)`, `scope.takeString(ptr)`, `scope.outPointers(n)` and `scope.defer(fn)`; the readers in `compute.js` already own the geometry that `run` returns.
 
 ### Things to know
 

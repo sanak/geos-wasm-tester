@@ -80,3 +80,13 @@ test('passes drop-down lists and checkboxes to the operation', async ({ app, pag
   await page.locator('#compute-button').click()
   await expect(app.result).toHaveValue('POLYGON ((10 0, 0 0, 0 1, 10 1, 10 0))')
 })
+
+test('takes WKB in hexadecimal digits as input', async ({ app }) => {
+  const point = '0101000000000000000000F03F0000000000000040'
+  await app.load('A', point)
+  // Drawn, but the text stays as it was entered
+  await expect.poll(() => app.isBlueAt(0, 0)).toBe(true)
+  await expect(app.inputA).toHaveValue(point)
+  await app.compute('envelope')
+  await expect(app.result).toHaveValue('POINT (1 2)')
+})

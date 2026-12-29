@@ -1,4 +1,4 @@
-import { isEmpty, isWkt } from './util.js'
+import { isEmpty, isHexWkb, isWkt } from './util.js'
 import { parseTestXml } from './xmltest.js'
 
 export default function TestCasePanel (context) {
@@ -146,5 +146,5 @@ export default function TestCasePanel (context) {
     runTest(testXml.cases[caseIdx - 1].tests[testOpSelect.selectedIndex])
   }
 
-  const formatExpected = (expected) => isWkt(expected) ? formatWkt(expected) : expected
+  const formatExpected = (expected) => isWkt(expected) || isHexWkb(expected) ? formatWkt(expected) : expected
 }

@@ -27,3 +27,11 @@ test('switches between the operations of a test case', async ({ app, page }) => 
   await expect(page.locator('#method-span')).not.toHaveText(first)
   await expect(app.result).toHaveCSS('background-color', MATCH)
 })
+
+test('shows the WKB of a test case as WKT', async ({ app }) => {
+  await app.loadTestXml('issue-geos-838.xml')
+  await app.selectTestCase(1)
+  await expect(app.inputA).toHaveValue(/^[A-Z]+ \(/)
+  await expect(app.expected).toHaveValue(/^[A-Z]+ \(/)
+  await expect(app.result).toHaveCSS('background-color', MATCH)
+})

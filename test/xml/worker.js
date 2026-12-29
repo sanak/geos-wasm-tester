@@ -8,10 +8,8 @@ import { parseTestXml } from '../../src/xmltest.js'
 
 const geos = await initGeosJs({ noticeHandler: () => {} })
 
-const isHexWkb = (geom) => /^[0-9A-Fa-f\s]+$/.test(geom ?? '')
-
 const runTest = ({ name, a, b, args, expected }, { precision, tolerance, matcher }) => {
-  if (name === null || isHexWkb(a) || isHexWkb(b)) return { status: 'unsupported' }
+  if (name === null) return { status: 'unsupported' }
   try {
     const result = compute(geos, { name, a, b, args, precision })
     const isMatch = compareResult(geos, result, expected, { tolerance, matcher, distance: Number(args[0]) })

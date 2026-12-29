@@ -21,9 +21,9 @@ export default function GeosOp (context) {
     }
   }
 
-  this.normalizeWkt = (wkt) => withScope(geos, scope => scope.writeWkt(scope.readWkt(wkt)))
+  this.normalizeWkt = (text) => withScope(geos, scope => scope.writeWkt(scope.readGeom(text)))
 
-  this.displayParts = (wkt) => displayParts(geos, wkt)
+  this.displayParts = (text) => displayParts(geos, text)
 
   const readRequest = () => {
     const { name, args, swapped } = context.operationPanel.current()
