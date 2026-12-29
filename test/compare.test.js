@@ -43,3 +43,17 @@ test('compares buffers by area and boundary distance', () => {
   assert.equal(same(wkt('POLYGON EMPTY'), 'POLYGON EMPTY', options), true)
   assert.equal(same(wkt('POLYGON EMPTY'), expected, options), false)
 })
+
+test('compares unions by shape', () => {
+  const union = { matcher: 'UnionResultMatcher' }
+  const line = 'LINESTRING (0 0, 1 1, 2 2)'
+  const split = 'MULTILINESTRING ((0 0, 1 1), (1 1, 2 2))'
+  assert.equal(same(wkt(line), split), false)
+  assert.equal(same(wkt(line), split, union), true)
+  assert.equal(same(wkt('LINESTRING (0 0, 1 1, 2 3)'), split, union), false)
+  // Up to 1e-9 of the shorter side of the extent
+  const square = y => `POLYGON ((0 0, 10 0, 10 ${y}, 0 10, 0 0))`
+  assert.equal(same(wkt(square('10.000000001')), square('10'), union), true)
+  assert.equal(same(wkt(square('10.0000001')), square('10'), union), false)
+  assert.equal(same(wkt('POLYGON EMPTY'), 'POINT EMPTY', union), false)
+})

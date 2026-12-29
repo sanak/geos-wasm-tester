@@ -17,6 +17,7 @@ test('maps names, order and arguments', () => {
     b: 'POINT (0 0)',
     swapped: true,
     args: ['0.1'],
+    matcher: null,
     expected: 'POINT (1 1)'
   })
   assert.equal(first('<op name="union" arg1="A">x</op>').name, 'unaryUnion')
@@ -50,10 +51,10 @@ test('returns null for operations this app does not have', () => {
 
 test('reads the settings of the file', () => {
   const plain = parseOp('<op name="isValid" arg1="A">true</op>')
-  assert.deepEqual([plain.precision, plain.tolerance, plain.matcher, plain.prepared], [{ type: 'FLOATING' }, 0, null, false])
+  assert.deepEqual([plain.precision, plain.tolerance, plain.prepared], [{ type: 'FLOATING' }, 0, false])
   const custom = parseOp('<op name="isValid" arg1="A">true</op>',
     '<precisionModel scale="10"/><tolerance>.01</tolerance><resultMatcher>com.x.BufferResultMatcher\n</resultMatcher>')
-  assert.deepEqual([custom.precision, custom.tolerance, custom.matcher], [{ type: 'FIXED', scale: 10 }, 0.01, 'BufferResultMatcher'])
+  assert.deepEqual([custom.precision, custom.tolerance, custom.cases[0].tests[0].matcher], [{ type: 'FIXED', scale: 10 }, 0.01, 'BufferResultMatcher'])
 })
 
 test('reads every op of every case in a real file', () => {
@@ -69,4 +70,11 @@ test('uses prepared operations when the file asks for them', () => {
     assert.equal(first(`<op name="${xmlName}" arg1="A" arg2="B">true</op>`, header).name, name)
   }
   assert.equal(first('<op name="isValid" arg1="A">true</op>', header).name, 'isValid')
+})
+
+test('compares unions as GEOS does, unless the file has its own matcher', () => {
+  const op = '<op name="union" arg1="A" arg2="B">x</op>'
+  assert.equal(first(op).matcher, 'UnionResultMatcher')
+  assert.equal(first('<op name="intersection" arg1="A" arg2="B">x</op>').matcher, null)
+  assert.equal(first(op, '<resultMatcher>com.x.BufferResultMatcher</resultMatcher>').matcher, 'BufferResultMatcher')
 })

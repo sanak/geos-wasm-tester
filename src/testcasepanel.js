@@ -135,8 +135,8 @@ export default function TestCasePanel (context) {
     runTest(tests[firstSupported])
   }
 
-  const runTest = ({ name, args, swapped, expected }) => {
-    const { tolerance, matcher } = testXml
+  const runTest = ({ name, args, swapped, expected, matcher }) => {
+    const { tolerance } = testXml
     context.operationPanel.select(name, args, swapped)
     context.geosOp.compute({ expected: formatExpected(expected), tolerance, matcher })
   }

@@ -8,7 +8,7 @@ import { parseTestXml } from '../../src/xmltest.js'
 
 const geos = await initGeosJs({ noticeHandler: () => {} })
 
-const runTest = ({ name, a, b, args, expected }, { precision, tolerance, matcher }) => {
+const runTest = ({ name, a, b, args, expected, matcher }, { precision, tolerance }) => {
   if (name === null) return { status: 'unsupported' }
   try {
     const result = compute(geos, { name, a, b, args, precision })
