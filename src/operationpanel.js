@@ -8,6 +8,16 @@ const createElement = (tagName, properties, children = []) => {
   return element
 }
 
+const createInput = ({ choices, isFlag }, id, value) => {
+  if (isFlag) return createElement('input', { type: 'checkbox', id, checked: Number(value) === 1 })
+  if (!choices) return createElement('input', { type: 'text', id, value })
+  const select = createElement('select', { id }, choices.map(option => createElement('option', option)))
+  select.value = value
+  return select
+}
+
+const readInput = (input) => input.type === 'checkbox' ? String(Number(input.checked)) : input.value
+
 export default function OperationPanel (context) {
   const self = this
   let operation
@@ -30,10 +40,10 @@ export default function OperationPanel (context) {
     return self
   }
 
-  const createField = (idx, label, value, disabled = false) => {
-    const input = createElement('input', { type: 'text', id: `arg${idx}-text`, value, disabled })
+  const createField = (idx, arg, value) => {
+    const input = createInput(arg, `arg${idx}-text`, value)
     const field = createElement('div', { className: 'arg' },
-      [createElement('label', { htmlFor: input.id, textContent: label }), input])
+      [createElement('label', { htmlFor: input.id, textContent: arg.label }), input])
     return { field, input }
   }
 
@@ -52,9 +62,10 @@ export default function OperationPanel (context) {
 
     const geometryFields = (swapped ? ['B', 'A'] : ['A', 'B'])
       .slice(0, operation.inputs.length)
-      .map((input, i) => createField(i + 1, 'Geometry', input, true))
-    const argFields = operation.args.map(({ label, default: defaultValue }, i) =>
-      createField(operation.inputs.length + i + 1, label, args[i] ?? defaultValue))
+      .map((input, i) => createField(i + 1, { label: 'Geometry' }, input))
+    geometryFields.forEach(({ input }) => { input.disabled = true })
+    const argFields = operation.args.map((arg, i) =>
+      createField(operation.inputs.length + i + 1, arg, args[i] ?? arg.default))
     argInputs = argFields.map(({ input }) => input)
     document.getElementById('args').replaceChildren(...[...geometryFields, ...argFields].map(({ field }) => field))
   }
@@ -62,7 +73,7 @@ export default function OperationPanel (context) {
   /** @returns {{ name: string, args: string[], swapped: boolean }} */
   this.current = () => ({
     name: operation.name,
-    args: argInputs.map(({ value }) => value),
+    args: argInputs.map(readInput),
     swapped: isSwapped
   })
 }

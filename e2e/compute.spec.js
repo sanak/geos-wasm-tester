@@ -66,3 +66,17 @@ test('draws each cluster in its own color', async ({ app }) => {
   await expect.poll(() => app.countPixels(CLUSTER_1)).toBeGreaterThan(20)
   await expect.poll(() => app.countPixels(CLUSTER_2)).toBeGreaterThan(20)
 })
+
+test('passes drop-down lists and checkboxes to the operation', async ({ app, page }) => {
+  await app.load('A', 'LINESTRING(0 0, 10 0)')
+  await app.compute('bufferWithParams')
+  const args = page.locator('#args')
+  await args.getByLabel('Width').fill('1')
+  await args.getByLabel('End Cap Style').selectOption({ label: '2: Flat' })
+  await page.locator('#compute-button').click()
+  await expect(app.result).toHaveValue('POLYGON ((10 1, 10 -1, 0 -1, 0 1, 10 1))')
+
+  await args.getByLabel('Single Sided').check()
+  await page.locator('#compute-button').click()
+  await expect(app.result).toHaveValue('POLYGON ((10 0, 0 0, 0 1, 10 1, 10 0))')
+})

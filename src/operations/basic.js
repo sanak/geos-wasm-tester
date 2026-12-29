@@ -1,4 +1,4 @@
-import { flag, float, int, string } from './args.js'
+import { choice, flag, float, int, string } from './args.js'
 
 const A = ['A']
 const AB = ['A', 'B']
@@ -8,8 +8,13 @@ const op = (name, inputs, result, args = [], extra = {}) => ({
 })
 
 const quadrantSegments = int('Quadrant Segs', 8)
-const endCapStyle = int('End Cap Style', 1, 1, 3)
-const joinStyle = int('Join Style', 1, 1, 3)
+const endCapStyle = choice('End Cap Style', 1, 1, ['Round', 'Flat', 'Square'])
+const joinStyle = choice('Join Style', 1, 1, ['Round', 'Mitre', 'Bevel'])
+const precisionFlags = choice('Flags', 2, 0, ['Valid Output', 'No Topology', 'Keep Collapsed'])
+const makeValidMethod = choice('Method', 0, 0, ['Linework', 'Structure'])
+const hullMode = choice('Mode', 1, 1, ['Vertex Ratio', 'Area Ratio'])
+const boundaryNodeRule = choice('Boundary Node Rule', 1, 1,
+  ['Mod2 (OGC)', 'Endpoint', 'Multivalent Endpoint', 'Monovalent Endpoint'])
 const mitreLimit = float('Mitre Limit', 10)
 const gridSize = float('Grid Size', '0.0')
 const densifyFraction = float('Densify Fraction', 0.5, 0, 1)
@@ -103,7 +108,7 @@ export const geometry = [
   op('normalize', A, 'inPlace'),
   op('minimumClearance', A, 'floatOut'),
   op('minimumClearanceLine', A, 'geometry'),
-  op('setPrecision', A, 'geometry', [float('Precision', 0.1), int('Flags', 2, 0, 2)], { fn: 'GEOSGeom_setPrecision' }),
+  op('setPrecision', A, 'geometry', [float('Precision', 0.1), precisionFlags], { fn: 'GEOSGeom_setPrecision' }),
   op('reverse', A, 'geometry'),
   op('removeRepeatedPoints', A, 'geometry', [float('Tolerance', 0)]),
   op('extractUniquePoints', A, 'geometry', [], { fn: 'GEOSGeom_extractUniquePoints' }),
@@ -123,9 +128,9 @@ export const validity = [
   op('isSimple', A, 'boolean', [], { fn: 'GEOSisSimple' }),
   op('isValid', A, 'boolean', [], { fn: 'GEOSisValid' }),
   op('makeValid', A, 'geometry'),
-  op('makeValidWithParams', A, 'geometry', [flag('Method', 0), flag('Keep Collapsed', 0)], { run: makeValidWithParams }),
+  op('makeValidWithParams', A, 'geometry', [makeValidMethod, flag('Keep Collapsed', 0)], { run: makeValidWithParams }),
   op('isValidReason', A, 'string', [], { fn: 'GEOSisValidReason' }),
-  op('isValidDetail', A, 'detail', [flag('Flags', 0)], { fn: 'GEOSisValidDetail', run: isValidDetail }),
+  op('isValidDetail', A, 'detail', [flag('Allow Ring Forming Hole', 0)], { fn: 'GEOSisValidDetail', run: isValidDetail }),
   op('isSimpleDetail', A, 'detail', [flag('Find All', 1)], { fn: 'GEOSisSimpleDetail', run: isSimpleDetail })
 ]
 
@@ -143,7 +148,7 @@ export const construction = [
   op('convexHull', A, 'geometry'),
   op('concaveHull', A, 'geometry', [float('Ratio', 0), flag('Allow Holes', 1)]),
   op('concaveHullByLength', A, 'geometry', [float('Length', 0), flag('Allow Holes', 1)]),
-  op('concaveHullOfPolygons', A, 'geometry', [float('Length Ratio', 0), flag('isTight', 1), flag('Allow Holes', 1)]),
+  op('concaveHullOfPolygons', A, 'geometry', [float('Length Ratio', 0), flag('Is Tight', 1), flag('Allow Holes', 1)]),
   op('densify', A, 'geometry', [float('Tolerance', 10)]),
   op('pointOnSurface', A, 'geometry'),
   op('largestEmptyCircle', AB, 'geometry', [float('Tolerance', 0.00001)]),
@@ -159,7 +164,7 @@ export const construction = [
   op('topologyPreserveSimplify', A, 'geometry', [float('Tolerance', 10)]),
   op('minimumRotatedRectangle', A, 'geometry'),
   op('polygonHullSimplify', A, 'geometry', [flag('Is Outer', 1), float('Vertex Fraction', 0.5, 0, 1)]),
-  op('polygonHullSimplifyMode', A, 'geometry', [flag('Is Outer', 1), int('Mode', 1, 1, 2), float('Parameter', 0.5)]),
+  op('polygonHullSimplifyMode', A, 'geometry', [flag('Is Outer', 1), hullMode, float('Parameter', 0.5)]),
   op('polygonizeValid', A, 'geometry', [], { fn: 'GEOSPolygonize_valid', run: withMembers }),
   op('polygonizeFull', A, 'geometry', [], { fn: 'GEOSPolygonize_full', run: polygonizeFull }),
   op('minimumSpanningTree', A, 'geometry', [], { run: minimumSpanningTree })
@@ -185,7 +190,7 @@ export const relationship = [
   op('relatePattern', AB, 'boolean', [string('Pattern', 'FFFFFFFFF')], {
     run: ({ scope, fn, geoms, args: [pattern] }) => fn(...geoms, scope.cstr(pattern))
   }),
-  op('relateBoundaryNodeRule', AB, 'string', [int('Boundary Node Rule', 1, 1, 4)]),
+  op('relateBoundaryNodeRule', AB, 'string', [boundaryNodeRule]),
   op('equalsIdentical', AB, 'boolean')
 ]
 

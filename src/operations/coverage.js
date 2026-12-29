@@ -1,6 +1,9 @@
-import { flag, float, int } from './args.js'
+import { choice, flag, float } from './args.js'
 
 const callFunction = ({ fn, geoms, args }) => fn(...geoms, ...args)
+
+const overlapMerge = choice('Overlap Merge', 0, 0, ['Longest Border', 'Max Area', 'Min Area', 'Min Index'])
+const edgeType = choice('Edge Type', 0, 0, ['All', 'Exterior', 'Interior'])
 
 const op = (name, result, args = [], run = callFunction) => ({
   name,
@@ -39,8 +42,8 @@ export const coverage = [
   op('coverageUnion', 'geometry'),
   op('coverageClean', 'geometry'),
   op('coverageCleanWithParams', 'geometry',
-    [float('Snapping Distance', 0), float('Gap Max Width', 0), int('Overlap Merge', 0, 0, 3)], cleanWithParams),
-  op('coverageEdges', 'geometry', [int('Edge Type', 0, 0, 2)]),
+    [float('Snapping Distance', 0), float('Gap Max Width', 0), overlapMerge], cleanWithParams),
+  op('coverageEdges', 'geometry', [edgeType]),
   op('coverageSimplifyVW', 'geometry', [float('Tolerance', 1), flag('Preserve Boundary', 0)]),
   op('coverageIsValid', 'detail', [float('Gap Width', 0)], isValid)
 ]
