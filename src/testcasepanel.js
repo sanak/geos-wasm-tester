@@ -1,8 +1,11 @@
 import { isEmpty, isWkt } from './util.js'
+import { parseTestXml } from './xmltest.js'
 
 export default function TestCasePanel (context) {
   const self = this
-  let xmldom
+  const testOpSelect = document.getElementById('test-op-select')
+  let testXml = null
+  let lastRequest = 0
 
   this.init = () => {
     const path = location.href.replace('index.html', '')
@@ -12,6 +15,7 @@ export default function TestCasePanel (context) {
     const testCaseSelect = document.getElementById('test-case-select')
     loadTestXmlButton.addEventListener('click', loadTestXml)
     testCaseSelect.addEventListener('change', loadTestCase)
+    testOpSelect.addEventListener('change', runSelectedTest)
     return self
   }
 
@@ -43,164 +47,104 @@ export default function TestCasePanel (context) {
     }
   }
 
+  const fetchTestXml = async (url) => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`Could not load ${url} (${response.status}).`)
+    return parseTestXml(new DOMParser().parseFromString(await response.text(), 'text/xml'))
+  }
+
   const loadTestXml = async () => {
-    const optsTestXml = document.getElementById('test-xml-select').options
+    const testXmlSelect = document.getElementById('test-xml-select')
     const optsTestCase = document.getElementById('test-case-select').options
 
+    const request = ++lastRequest
     optsTestCase.length = 1
+    testOpSelect.hidden = true
+    testXml = null
 
-    if (optsTestXml.selectedIndex === 0) {
-      xmldom = null
+    if (testXmlSelect.selectedIndex === 0) {
       return
     }
-    const filename = optsTestXml[optsTestXml.selectedIndex].value
+    try {
+      const loaded = await fetchTestXml(testXmlSelect.value)
+      // Another file was requested in the meantime
+      if (request !== lastRequest) return
+      testXml = loaded
+    } catch (e) {
+      console.error(e)
+      if (request === lastRequest) alert(e.message)
+      return
+    }
 
-    const response = await fetch(filename)
-    const xmltext = await response.text()
-    xmldom = new DOMParser().parseFromString(xmltext, 'text/xml')
+    optsTestCase.length = testXml.cases.length + 1
+    testXml.cases.forEach(({ desc }, i) => {
+      optsTestCase[i + 1].text = `# ${i + 1}${desc ? ' - ' + desc : ''}`
+    })
+  }
 
-    if (!isEmpty(xmldom)) {
-      const nodeCases = xmldom.getElementsByTagName('case')
-      optsTestCase.length = nodeCases.length + 1
-      for (let i = 0; i < nodeCases.length; i++) {
-        const desc = nodeCases[i].getElementsByTagName('desc')
-        optsTestCase[i + 1].text = `# ${i + 1}${desc.length > 0 ? ' - ' + desc[0].firstChild.data : ''}`
-      }
+  /** Some tests have invalid input: show it as it is, computing then reports the error. */
+  const formatWkt = (wkt) => {
+    try {
+      return context.geosOp.normalizeWkt(wkt)
+    } catch (e) {
+      console.error(e)
+      return wkt
+    }
+  }
+
+  const loadGeometry = (wkt, type) => {
+    if (isEmpty(wkt)) return
+    try {
+      context.mapIoPanel.loadInput(formatWkt(wkt), type)
+    } catch (e) {
+      console.error(e)
     }
   }
 
   const loadTestCase = () => {
     context.mapIoPanel.clearInput(true)
     context.mapIoPanel.clearOutput()
+    testOpSelect.hidden = true
 
-    if (isEmpty(xmldom)) {
-      return
-    }
-    const caseIdx =
-      document.getElementById('test-case-select').options.selectedIndex
-    if (caseIdx === 0) {
+    const caseIdx = document.getElementById('test-case-select').selectedIndex
+    if (!testXml || caseIdx === 0) {
       return
     }
 
-    const nodePM = xmldom.getElementsByTagName('precisionModel')[0]
-    if (!isEmpty(nodePM)) {
-      const pmType = nodePM.getAttribute('type')
-      const pmScale = nodePM.getAttribute('scale')
-      context.mapIoPanel.updatePrecisionModel(pmType, pmScale)
-    } else {
-      context.mapIoPanel.updatePrecisionModel('FLOATING', null)
-    }
+    const { precision, cases } = testXml
+    context.mapIoPanel.updatePrecisionModel(precision.type, precision.scale)
 
-    const nodeCase = xmldom.getElementsByTagName('case')[caseIdx - 1]
-    let a = nodeCase.getElementsByTagName('a')[0].firstChild.data
-    a = context.geosOp.normalizeWkt(a)
-    let b = null
-    const nodeBs = nodeCase.getElementsByTagName('b')
-    if (nodeBs.length > 0) {
-      b = nodeBs[0].firstChild.data
-      b = context.geosOp.normalizeWkt(b)
+    const { a, b, tests } = cases[caseIdx - 1]
+    loadGeometry(a, 'A')
+    loadGeometry(b, 'B')
+
+    testOpSelect.replaceChildren(...tests.map(({ xmlName, name }, i) => {
+      const option = document.createElement('option')
+      option.text = `# ${i + 1} - ${xmlName}${name === null ? ' (not supported)' : ''}`
+      option.disabled = name === null
+      return option
+    }))
+    testOpSelect.hidden = tests.length < 2
+
+    const firstSupported = tests.findIndex(({ name }) => name !== null)
+    testOpSelect.selectedIndex = firstSupported
+    if (firstSupported === -1) {
+      if (tests.length > 0) alert(`"${tests[0].xmlName}" operation not supported.`)
+      return
     }
-    const nodeTest = nodeCase.getElementsByTagName('test')[0]
-    const nodeOp = nodeTest.getElementsByTagName('op')[0]
-    let opname = nodeOp.getAttribute('name')
-    const arg1 = nodeOp.getAttribute('arg1')
-    const arg2 = nodeOp.getAttribute('arg2')
-    let arg3 = nodeOp.getAttribute('arg3')
-    let arg4 = nodeOp.getAttribute('arg4')
-    let arg5 = nodeOp.getAttribute('arg5')
-    let arg6 = nodeOp.getAttribute('arg6')
-    const arg7 = nodeOp.getAttribute('arg7')
-    let expected = nodeOp.firstChild.data
-    expected = expected.replace(/^\s+|\n|\s+$/g, '')
-    if (isWkt(expected)) {
-      expected = context.geosOp.normalizeWkt(expected)
-    }
-    switch (opname.toLowerCase()) {
-      case 'copy':
-        opname = 'clone'
-        break
-      case 'minclearance':
-        opname = 'minimumclearance'
-        break
-      case 'minclearanceline':
-        opname = 'minimumclearanceline'
-        break
-      case 'reduceprecision':
-        opname = 'setPrecision'
-        break
-      case 'getboundary':
-        opname = 'boundary'
-        break
-      case 'buffermitredjoin':
-        opname = 'bufferWithParams'
-        arg5 = '2'
-        break
-      case 'buffersinglesided':
-        opname = 'singleSidedBuffer'
-        arg6 = (arg4.toLowerCase() === 'left') ? '1' : '0'
-        arg3 = ''
-        arg4 = '1'
-        arg5 = '2'
-        break
-      case 'getinteriorpoint':
-        opname = 'pointOnSurface'
-        break
-      case 'simplifydp':
-        opname = 'simplify'
-        break
-      case 'simplifytp':
-        opname = 'topologyPreserveSimplify'
-        break
-      case 'iswithindistance':
-        opname = 'distanceWithin'
-        break
-      case 'relatestring':
-        opname = 'relate'
-        break
-      case 'relate':
-        opname = 'relatePattern'
-        break
-      case 'relatebnr':
-        opname = 'relateBoundaryNodeRule'
-        break
-      case 'union':
-        if (arg2 !== 'B') {
-          opname = 'unaryUnion'
-        }
-        break
-      case 'differenceng':
-      case 'differencesr':
-        opname = 'differencePrec'
-        break
-      case 'intersectionng':
-      case 'intersectionsr':
-        opname = 'intersectionPrec'
-        break
-      case 'symdifferenceng':
-      case 'symdifferencesr':
-        opname = 'symDifferencePrec'
-        break
-      case 'unionng':
-      case 'unionsr':
-        opname = 'unionPrec'
-        if (arg2 !== 'B') {
-          opname = 'unaryUnionPrec'
-        }
-        break
-      case 'unaryunionng':
-      case 'unaryunionsr':
-        opname = 'unaryUnionPrec'
-        break
-      case 'cliprect':
-        opname = 'clipByRect'
-        break
-    }
-    context.mapIoPanel.loadInput(a, 'A')
-    if (!isEmpty(b)) {
-      context.mapIoPanel.loadInput(b, 'B')
-    }
-    if (context.operationPanel.updateOperation(opname, arg1, arg2, arg3, arg4, arg5, arg6, arg7)) {
-      context.geosOp.compute(expected)
-    }
+    runTest(tests[firstSupported])
   }
+
+  const runTest = ({ name, args, swapped, expected }) => {
+    const { tolerance, matcher } = testXml
+    context.operationPanel.select(name, args, swapped)
+    context.geosOp.compute({ expected: formatExpected(expected), tolerance, matcher })
+  }
+
+  const runSelectedTest = () => {
+    const caseIdx = document.getElementById('test-case-select').selectedIndex
+    runTest(testXml.cases[caseIdx - 1].tests[testOpSelect.selectedIndex])
+  }
+
+  const formatExpected = (expected) => isWkt(expected) ? formatWkt(expected) : expected
 }

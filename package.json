@@ -6,9 +6,13 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "test": "node --test \"test/*.test.js\"",
+    "lint": "eslint src test",
+    "test:baseline": "node test/xml/update-baseline.js"
   },
   "devDependencies": {
+    "@xmldom/xmldom": "^0.9.12",
     "eslint": "^8.48.0",
     "eslint-config-standard": "^17.1.0",
     "eslint-plugin-import": "^2.28.1",
@@ -17,5 +21,8 @@
     "ol": "^8.1.0",
     "ol-ext": "^4.0.11",
     "vite": "^4.4.5"
+  },
+  "dependencies": {
+    "geos-wasm": "4.2.0"
   }
 }

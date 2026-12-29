@@ -4,21 +4,33 @@ This is a [GEOS WASM](https://github.com/chrispahm/geos-wasm) tester app which i
 
 URL: https://sanak.github.io/geos-wasm-tester/
 
+## Supported browsers
+
+Chrome 95, Firefox 100 and Safari 15.2 or newer (native WebAssembly exception handling is required).
+
 ## Development
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/en/download/) >= v18
+- [Node.js](https://nodejs.org/en/download/) >= v22
 
 ### Setup
 
 ```sh
 git clone https://github.com/sanak/geos-wasm-tester
 cd geos-wasm-tester
-git submodule update --init
 npm install
 npm run dev
 ```
+
+### Test
+
+```sh
+npm run lint
+npm test
+```
+
+`npm test` also runs every GEOS/JTS test in `public/tests` and compares the outcome with `test/xml/baseline.json`, which lists the tests that are known not to pass. After an intended change, update it with `npm run test:baseline`.
 
 ### Contribution
 
