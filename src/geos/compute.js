@@ -56,7 +56,7 @@ const readers = {
     return { type: 'float', value: read()[0] }
   },
   string: (ctx, call) => ({ type: 'string', value: ctx.scope.takeString(call(ctx)) }),
-  // `run` returns a text and the WKT to draw with it
+  // `run` returns a value, a string unless it sets `type`, with the WKT to draw and a note
   detail: (ctx, call) => ({ type: 'string', ...call(ctx) }),
   clusters: (ctx, call) => readClusters(ctx, call(ctx))
 }
@@ -67,8 +67,9 @@ const readers = {
  * @param {{ name: string, a: string, b?: string, args?: string[], precision?: { type: string, scale?: number } }} request
  *   `a` and `b` are WKT or WKB in hexadecimal digits.
  * @returns {{ type: 'wkt'|'boolean'|'float'|'string', value: string|boolean|number, parts: string[],
- *   clusters?: { parts: string[], cluster: number }[] }}
+ *   note?: string, clusters?: { parts: string[], cluster: number }[] }}
  *   `parts` are the geometries to draw, as WKT. Clustering returns `clusters` instead.
+ *   `note` explains the value and is not compared.
  */
 export const compute = (geos, { name, a, b, args = [], precision }) => {
   const operation = findOperation(name)
@@ -83,8 +84,8 @@ export const compute = (geos, { name, a, b, args = [], precision }) => {
   return withScope(geos, (scope) => {
     const geoms = operation.inputs.map(input => readGeometry({ geos, scope }, texts[input], precision))
     const ctx = { geos, scope, fn: geos[operation.fn], geoms, args: values }
-    const { type, value, shape, clusters } = readers[operation.result](ctx, operation.run ?? callFunction)
+    const { type, value, note, shape, clusters } = readers[operation.result](ctx, operation.run ?? callFunction)
     const drawn = type === 'wkt' ? value : shape
-    return { type, value, parts: drawn ? displayParts(geos, drawn) : [], ...(clusters && { clusters }) }
+    return { type, value, parts: drawn ? displayParts(geos, drawn) : [], ...(note && { note }), ...(clusters && { clusters }) }
   })
 }

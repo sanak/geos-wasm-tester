@@ -3,6 +3,7 @@ import { cluster } from './cluster.js'
 import { coverage } from './coverage.js'
 import { curve } from './curve.js'
 import { prepared } from './prepared.js'
+import { xmlTester } from './xmltester.js'
 
 /**
  * @typedef {object} Operation
@@ -26,7 +27,8 @@ const groups = [
   { label: 'Coverage', operations: coverage },
   { label: 'Prepared (A is prepared)', operations: prepared },
   { label: 'Clustering', operations: cluster },
-  { label: 'Curve', operations: curve }
+  { label: 'Curve', operations: curve },
+  { label: 'Test (XMLTester)', operations: xmlTester }
 ]
 
 const byName = new Map(

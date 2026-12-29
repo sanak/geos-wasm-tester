@@ -17,7 +17,7 @@ test('narrows the list and keeps the operation until another one is chosen', asy
   await expect(app.search).toHaveValue('hull convex')
 
   await app.search.fill('')
-  await expect(app.operations.locator('option')).toHaveCount(132)
+  await expect(app.operations.locator('option')).toHaveCount(136)
   await expect(app.operations).toHaveValue('GEOSConvexHull')
   // Scrolled to the operation. Options have no box to measure in WebKit.
   await expect.poll(() => app.operations.evaluate(select => select.scrollTop)).toBeGreaterThan(0)

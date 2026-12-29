@@ -17,7 +17,7 @@ test('finds operations regardless of case', () => {
 })
 
 test('has all operations', () => {
-  assert.equal(operations.length, 132)
+  assert.equal(operations.length, 136)
 })
 
 const search = (query) => searchOperations(query).flatMap(group => group.operations).map(({ name }) => name)

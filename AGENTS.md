@@ -30,7 +30,7 @@ npm run test:e2e              # Playwright; one browser: npm run test:e2e -- --p
 Computation does not touch the DOM, so the UI and the Node tests share it:
 
 - `src/operations/`: the table of all operations. The operation list, the argument fields and the calls to GEOS are all derived from it.
-- `src/geos/compute.js`: `compute(geos, request)` validates the input, runs one operation and returns `{ type, value, parts }`. `value` is what GEOS returned, unmodified; `parts` is the WKT to draw.
+- `src/geos/compute.js`: `compute(geos, request)` validates the input, runs one operation and returns `{ type, value, note, parts }`. `value` is what GEOS returned, unmodified, except for the operations in `src/operations/xmltester.js`, which are calculated as in the XMLTester of GEOS; `note` explains the value and is not compared; `parts` is the WKT to draw.
 - `src/geos/compare.js`: compares a result with an expected value, following the `<tolerance>` and `<resultMatcher>` of the test. Normalization happens only here.
 - `src/geos/display.js`: splits a geometry into WKT that OpenLayers can parse (no empty members, no curves).
 - `src/xmltest.js`: reads test XML and maps its op names and arguments to operations.

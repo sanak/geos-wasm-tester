@@ -35,3 +35,15 @@ test('shows the WKB of a test case as WKT', async ({ app }) => {
   await expect(app.expected).toHaveValue(/^[A-Z]+ \(/)
   await expect(app.result).toHaveCSS('background-color', MATCH)
 })
+
+test('runs an area test and shows the largest error', async ({ app }) => {
+  await app.loadTestXml('overlay/TestOverlay-geos-837.xml')
+  await app.selectTestCase(1)
+  await expect(app.result).toHaveCSS('background-color', MATCH)
+
+  await app.loadTestXml('overlay/TestOverlay-stmlf.xml')
+  await app.selectTestCase(1)
+  await expect(app.expected).toHaveValue('true')
+  await expect(app.result).toHaveValue(/^true\nlargest relative error: /)
+  await expect(app.result).toHaveCSS('background-color', MATCH)
+})

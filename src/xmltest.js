@@ -44,9 +44,10 @@ const operations = {
   unaryunionsr: overlay('unaryUnionPrec')
 }
 for (const name of [
-  'area', 'buildArea', 'contains', 'convexHull', 'coveredBy', 'covers', 'crosses', 'densify', 'difference',
+  'area', 'areaTest', 'buildArea', 'contains', 'convexHull', 'coveredBy', 'covers', 'crosses', 'densify', 'difference',
   'disjoint', 'distance', 'getCentroid', 'intersection', 'intersects', 'isSimple', 'isValid', 'length', 'lineMerge',
-  'makeValid', 'overlaps', 'polygonize', 'symDifference', 'touches', 'union', 'unaryUnion', 'within'
+  'makeValid', 'overlaps', 'overlayAreaTest', 'polygonize', 'symDifference', 'touches', 'union', 'unaryUnion', 'unionArea',
+  'unionLength', 'within'
 ]) {
   operations[name.toLowerCase()] = plain(name)
 }
@@ -57,8 +58,14 @@ const preparedNames = { contains: 'preparedContains', covers: 'preparedCovers', 
 // With a single geometry, a union is a unary union
 const unaryNames = { union: 'unaryUnion', unionPrec: 'unaryUnionPrec' }
 
-// GEOS compares the results of these less strictly than others
-const unionOps = ['union', 'unionng']
+// GEOS compares the results of these in their own way
+const matchers = {
+  areatest: 'MaxValueMatcher',
+  union: 'UnionResultMatcher',
+  unionarea: 'RelativeResultMatcher',
+  unionlength: 'RelativeResultMatcher',
+  unionng: 'UnionResultMatcher'
+}
 
 const childText = (node, tagName) => node.getElementsByTagName(tagName)[0]?.textContent.trim()
 
@@ -95,7 +102,7 @@ const parseOp = (op, geoms, { precision, prepared, matcher }) => {
     b: geoms[second],
     swapped: first === 'B',
     args: operation ? operation.args(args, precision) : args,
-    matcher: matcher ?? (unionOps.includes(xmlName.toLowerCase()) ? 'UnionResultMatcher' : null),
+    matcher: matcher ?? matchers[xmlName.toLowerCase()] ?? null,
     expected: op.textContent.trim()
   }
 }

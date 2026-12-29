@@ -46,7 +46,7 @@ test('uses the precision model for NG overlays', () => {
 })
 
 test('returns null for operations this app does not have', () => {
-  assert.equal(first('<op name="overlayAreaTest" arg1="A" arg2="B">x</op>').name, null)
+  assert.equal(first('<op name="intersectionSIN" arg1="A" arg2="B">x</op>').name, null)
 })
 
 test('reads the settings of the file', () => {
@@ -77,4 +77,14 @@ test('compares unions as GEOS does, unless the file has its own matcher', () => 
   assert.equal(first(op).matcher, 'UnionResultMatcher')
   assert.equal(first('<op name="intersection" arg1="A" arg2="B">x</op>').matcher, null)
   assert.equal(first(op, '<resultMatcher>com.x.BufferResultMatcher</resultMatcher>').matcher, 'BufferResultMatcher')
+})
+
+test('maps the area and length tests, with the rules of GEOS for their results', () => {
+  // Many files leave out the geometries of this op
+  const { name, a, b, args, matcher } = first('<op name="areatest"> 1 </op>')
+  assert.deepEqual([name, a, b, args, matcher], ['areaTest', 'POINT (0 0)', 'POINT (1 1)', [], 'MaxValueMatcher'])
+  const area = first('<op name="overlayareatest" arg1="A" arg2="B">true</op>')
+  assert.deepEqual([area.name, area.matcher], ['overlayAreaTest', null])
+  assert.equal(first('<op name="unionArea" arg1="A">1</op>').matcher, 'RelativeResultMatcher')
+  assert.equal(first('<op name="unionLength" arg1="A">1</op>').name, 'unionLength')
 })
