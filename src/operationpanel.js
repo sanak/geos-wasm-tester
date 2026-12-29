@@ -1,4 +1,4 @@
-import { findOperation, operationGroups } from './operations/index.js'
+import { findOperation, searchOperations } from './operations/index.js'
 
 const DEFAULT_OPERATION = 'envelope'
 
@@ -23,12 +23,20 @@ export default function OperationPanel (context) {
   let operation
   let argInputs = []
   let isSwapped = false
+  const searchInput = document.getElementById('operation-search')
+  const operationSelect = document.getElementById('operation-select')
 
   this.init = () => {
-    const operationSelect = document.getElementById('operation-select')
-    operationSelect.append(...operationGroups().map(({ label, operations }) =>
-      createElement('optgroup', { label }, operations.map(({ name, fn, inputs }) =>
-        createElement('option', { value: fn, text: name, className: inputs.length > 1 ? 'binary' : 'unary' })))))
+    showMatches()
+    searchInput.addEventListener('input', () => {
+      showMatches()
+      highlightCurrent()
+    })
+    searchInput.addEventListener('keydown', ({ key }) => {
+      if (key !== 'Enter') return
+      const match = findOperation(searchInput.value.trim()) ?? searchOperations(searchInput.value)[0]?.operations[0]
+      if (match) self.select(match.name)
+    })
     operationSelect.addEventListener('change', () => {
       self.select(operationSelect.selectedOptions[0].text)
     })
@@ -38,6 +46,22 @@ export default function OperationPanel (context) {
     })
     self.select(DEFAULT_OPERATION)
     return self
+  }
+
+  // Rebuilds the list, as Safari does not hide single options
+  const showMatches = () => {
+    const groups = searchOperations(searchInput.value).map(({ label, operations }) =>
+      createElement('optgroup', { label }, operations.map(({ name, fn, inputs }) =>
+        createElement('option', { value: fn, text: name, className: inputs.length > 1 ? 'binary' : 'unary' }))))
+    if (groups.length === 0) groups.push(createElement('option', { text: 'No matches', disabled: true }))
+    operationSelect.replaceChildren(...groups)
+  }
+
+  /** @returns {boolean} whether the current operation is in the list */
+  const highlightCurrent = () => {
+    const option = Array.from(operationSelect.options).find(({ text }) => text === operation.name)
+    if (option) option.selected = true
+    return Boolean(option)
   }
 
   const createField = (idx, arg, value) => {
@@ -56,8 +80,11 @@ export default function OperationPanel (context) {
   this.select = (name, args = [], swapped = false) => {
     isSwapped = swapped
     operation = findOperation(name)
-    const options = Array.from(document.getElementById('operation-select').options)
-    options.find(({ text }) => text === operation.name).selected = true
+    if (!highlightCurrent()) {
+      searchInput.value = ''
+      showMatches()
+      highlightCurrent()
+    }
     document.getElementById('method-span').innerText = operation.fn
 
     const geometryFields = (swapped ? ['B', 'A'] : ['A', 'B'])

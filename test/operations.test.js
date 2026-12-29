@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { geos, run } from './helpers.js'
-import { findOperation, operationGroups } from '../src/operations/index.js'
+import { findOperation, operationGroups, searchOperations } from '../src/operations/index.js'
 
 const operations = operationGroups().flatMap(group => group.operations)
 
@@ -18,6 +18,24 @@ test('finds operations regardless of case', () => {
 
 test('has all operations', () => {
   assert.equal(operations.length, 132)
+})
+
+const search = (query) => searchOperations(query).flatMap(group => group.operations).map(({ name }) => name)
+
+test('searches operations by all words, regardless of case and order', () => {
+  assert.deepEqual(search('HULL convex'), ['convexHull'])
+  assert.deepEqual(search('  is valid reason '), ['isValidReason'])
+  assert.deepEqual(search('no such operation'), [])
+})
+
+test('searches in the name of the GEOS function and of the group', () => {
+  assert.deepEqual(search('GEOSPolygonize_full'), ['polygonizeFull'])
+  assert.ok(search('overlay').includes('snap'))
+})
+
+test('keeps the groups that have a match, and all of them without a query', () => {
+  assert.deepEqual(searchOperations('voronoi').map(({ label }) => label), ['Construction'])
+  assert.deepEqual(searchOperations(' '), operationGroups())
 })
 
 test('default arguments are valid', () => {

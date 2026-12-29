@@ -61,10 +61,11 @@ h1 > img {
 }
 .operation {
   flex: 1;
-}
-.operation > label {
-  display: inline-block;
-  min-width: 5.6em;
+  display: grid;
+  grid-template-columns: 5.6em minmax(0, 1fr);
+  gap: 0.3em;
+  align-content: start;
+  align-items: center;
 }
 option.unary {
   background-image: url("./assets/images/testbuilder/UnaryGeomFunction.png");
@@ -81,6 +82,7 @@ option.binary {
   color: red;
 }
 #operation-select {
+  grid-column: 1 / -1;
   width: 100%;
 }
 .method #method-span {
@@ -202,11 +204,10 @@ p {
     min-height: auto;
   }
   .operation {
-    display: inline-flex;
+    grid-template-columns: 5.6em minmax(0, 300px);
   }
   #operation-select {
-    width: 300px;
-    margin-left: 4px;
+    grid-column: 2;
   }
   .args {
     margin-left: 5.9em;
