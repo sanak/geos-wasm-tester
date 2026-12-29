@@ -14,8 +14,9 @@ import Offset from 'ol-ext/interaction/Offset.js'
 import Split from 'ol-ext/interaction/Split.js'
 import Transform from 'ol-ext/interaction/Transform.js'
 import ModifyFeature from 'ol-ext/interaction/ModifyFeature.js'
-import DrawRegular from 'ol-ext/interaction/DrawRegular.js'
 import DrawHole from 'ol-ext/interaction/DrawHole.js'
+
+import DrawRegular from '../interaction/DrawRegularExt.js'
 
 /** Control bar for editing in a layer
  * @constructor
@@ -367,7 +368,8 @@ const editBarExt = class EditBarExt extends Bar {
         this._interactions.DrawRegular = new DrawRegular({
           source: this._source,
           style: this._drawStyle,
-          sides: 4
+          sides: 4,
+          clickTolerance: 10
         })
         if (options.interactions.DrawRegular) {
           label.pts = options.interactions.DrawRegular.ptsLabel || label.pts
@@ -379,7 +381,7 @@ const editBarExt = class EditBarExt extends Bar {
       const div = document.createElement('DIV')
 
       const down = element.create('DIV', { parent: div })
-      element.addListener(down, ['click', 'touchstart'], function () {
+      element.addListener(down, 'click', function () {
         let sides = regular.getSides() - 1
         if (sides < 2) {
           sides = 2
@@ -391,7 +393,7 @@ const editBarExt = class EditBarExt extends Bar {
       const text = element.create('TEXT', { html: '4 ' + label.pts, parent: div })
 
       const up = element.create('DIV', { parent: div })
-      element.addListener(up, ['click', 'touchstart'], function () {
+      element.addListener(up, 'click', function () {
         let sides = regular.getSides() + 1
         if (sides < 3) {
           sides = 3
