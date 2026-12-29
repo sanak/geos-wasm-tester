@@ -35,5 +35,23 @@ const byName = new Map(
 /** @returns {{ label: string, operations: Operation[] }[]} groups in display order */
 export const operationGroups = () => groups
 
+/**
+ * Finds operations by words that all occur in the name, the GEOS function or the group label.
+ * @param {string} query - an empty query finds all operations
+ * @returns {{ label: string, operations: Operation[] }[]} groups that have a match
+ */
+export const searchOperations = (query) => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  return groups
+    .map(({ label, operations }) => ({
+      label,
+      operations: operations.filter(({ name, fn }) => {
+        const text = `${name} ${fn} ${label}`.toLowerCase()
+        return words.every(word => text.includes(word))
+      })
+    }))
+    .filter(({ operations }) => operations.length > 0)
+}
+
 /** @returns {Operation|undefined} */
 export const findOperation = (name) => byName.get(name.toLowerCase())
