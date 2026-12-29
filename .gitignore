@@ -29,3 +29,6 @@ dist-ssr
 # Playwright
 test-results
 playwright-report
+
+# Local notes
+tmp/
