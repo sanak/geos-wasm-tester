@@ -1,3 +1,4 @@
+import { isHexWkb } from '../util.js'
 import { hasCurves, linearize } from './curve.js'
 import { withScope } from './memory.js'
 
@@ -14,10 +15,13 @@ const splitGeometry = (geos, geom) => {
 /**
  * Splits a geometry into parts that OpenLayers can parse and draw,
  * leaving out empty ones and turning curves into lines.
+ * @param {object} geos
+ * @param {string} text - WKT or WKB in hexadecimal digits
  * @returns {string[]} WKT of each part
  */
-export const displayParts = (geos, wkt) => withScope(geos, (scope) => {
-  const geom = scope.readWkt(wkt)
+export const displayParts = (geos, text) => withScope(geos, (scope) => {
+  const geom = scope.readGeom(text)
+  const wkt = isHexWkb(text) ? scope.writeWkt(geom) : text
   const drawable = hasCurves(wkt) ? linearize({ geos, scope }, geom) : geom
   return splitGeometry(geos, drawable).map(scope.writeWkt)
 })

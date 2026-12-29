@@ -1,3 +1,5 @@
+import { isHexWkb } from '../util.js'
+
 const encoder = new TextEncoder()
 
 /**
@@ -56,14 +58,24 @@ export const withScope = (geos, fn) => {
     return { ptrs, read: () => ptrs.map(ptr => geos.Module.getValue(ptr, 'double')) }
   }
 
-  let reader, writer
+  let wktReader, wkbReader, writer
   const readWkt = (wkt) => {
-    if (!reader) {
-      reader = geos.GEOSWKTReader_create()
-      defer(() => geos.GEOSWKTReader_destroy(reader))
+    if (!wktReader) {
+      wktReader = geos.GEOSWKTReader_create()
+      defer(() => geos.GEOSWKTReader_destroy(wktReader))
     }
-    return own(geos.GEOSWKTReader_read(reader, cstr(wkt)))
+    return own(geos.GEOSWKTReader_read(wktReader, cstr(wkt)))
   }
+  const readHexWkb = (text) => {
+    if (!wkbReader) {
+      wkbReader = geos.GEOSWKBReader_create()
+      defer(() => geos.GEOSWKBReader_destroy(wkbReader))
+    }
+    const hex = text.replace(/\s+/g, '')
+    return own(geos.GEOSWKBReader_readHEX(wkbReader, cstr(hex), hex.length))
+  }
+  /** Reads a geometry entered as WKT or as WKB in hexadecimal digits. */
+  const readGeom = (text) => isHexWkb(text) ? readHexWkb(text) : readWkt(text)
   const writeWkt = (geom) => {
     if (!writer) {
       writer = geos.GEOSWKTWriter_create()
@@ -73,7 +85,7 @@ export const withScope = (geos, fn) => {
   }
 
   try {
-    return fn({ defer, own, alloc, cstr, takeString, pointers, outPointers, outDoubles, readWkt, writeWkt })
+    return fn({ defer, own, alloc, cstr, takeString, pointers, outPointers, outDoubles, readGeom, writeWkt })
   } finally {
     while (releases.length > 0) releases.pop()()
   }

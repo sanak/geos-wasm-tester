@@ -12,8 +12,8 @@ const parseArg = ({ label, type, default: defaultValue, min, max }, text = defau
   return value
 }
 
-const readGeometry = ({ geos, scope }, wkt, precision) => {
-  const geom = scope.readWkt(wkt)
+const readGeometry = ({ geos, scope }, text, precision) => {
+  const geom = scope.readGeom(text)
   if (precision?.type !== 'FIXED') return geom
   if (!(precision.scale > 0)) throw new Error('Scale must be a positive number.')
   // Only round the coordinates: the other modes also repair invalid input
@@ -65,6 +65,7 @@ const readers = {
  * Runs one GEOS operation. Throws an Error on invalid input or a GEOS failure.
  * @param {object} geos
  * @param {{ name: string, a: string, b?: string, args?: string[], precision?: { type: string, scale?: number } }} request
+ *   `a` and `b` are WKT or WKB in hexadecimal digits.
  * @returns {{ type: 'wkt'|'boolean'|'float'|'string', value: string|boolean|number, parts: string[],
  *   clusters?: { parts: string[], cluster: number }[] }}
  *   `parts` are the geometries to draw, as WKT. Clustering returns `clusters` instead.
@@ -73,14 +74,14 @@ export const compute = (geos, { name, a, b, args = [], precision }) => {
   const operation = findOperation(name)
   if (!operation) throw new Error(`"${name}" operation not supported.`)
 
-  const wkts = { A: a, B: b }
+  const texts = { A: a, B: b }
   for (const input of operation.inputs) {
-    if (!wkts[input]?.trim()) throw new Error(`${operation.name} needs Geometry ${input}.`)
+    if (!texts[input]?.trim()) throw new Error(`${operation.name} needs Geometry ${input}.`)
   }
   const values = operation.args.map((arg, i) => parseArg(arg, args[i]))
 
   return withScope(geos, (scope) => {
-    const geoms = operation.inputs.map(input => readGeometry({ geos, scope }, wkts[input], precision))
+    const geoms = operation.inputs.map(input => readGeometry({ geos, scope }, texts[input], precision))
     const ctx = { geos, scope, fn: geos[operation.fn], geoms, args: values }
     const { type, value, shape, clusters } = readers[operation.result](ctx, operation.run ?? callFunction)
     const drawn = type === 'wkt' ? value : shape

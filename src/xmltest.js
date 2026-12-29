@@ -57,6 +57,9 @@ const preparedNames = { contains: 'preparedContains', covers: 'preparedCovers', 
 // With a single geometry, a union is a unary union
 const unaryNames = { union: 'unaryUnion', unionPrec: 'unaryUnionPrec' }
 
+// GEOS compares the results of these less strictly than others
+const unionOps = ['union', 'unionng']
+
 const childText = (node, tagName) => node.getElementsByTagName(tagName)[0]?.textContent.trim()
 
 const lastSegment = (className) => className?.split('.').pop() ?? null
@@ -73,7 +76,7 @@ const resolveName = (operation, isUnary, isPrepared) => {
   return (isUnary && unaryNames[operation.name]) || (isPrepared && preparedNames[operation.name]) || operation.name
 }
 
-const parseOp = (op, geoms, { precision, prepared }) => {
+const parseOp = (op, geoms, { precision, prepared, matcher }) => {
   const xmlName = op.getAttribute('name')
   const geomArgs = []
   const args = []
@@ -92,6 +95,7 @@ const parseOp = (op, geoms, { precision, prepared }) => {
     b: geoms[second],
     swapped: first === 'B',
     args: operation ? operation.args(args, precision) : args,
+    matcher: matcher ?? (unionOps.includes(xmlName.toLowerCase()) ? 'UnionResultMatcher' : null),
     expected: op.textContent.trim()
   }
 }
@@ -103,10 +107,10 @@ const parseOp = (op, geoms, { precision, prepared }) => {
 export const parseTestXml = (document) => {
   const precision = parsePrecision(document.getElementsByTagName('precisionModel')[0])
   const prepared = lastSegment(childText(document, 'geometryOperation')) === 'PreparedGeometryOperation'
+  const matcher = lastSegment(childText(document, 'resultMatcher'))
   return {
     precision,
     tolerance: parseFloat(childText(document, 'tolerance')) || 0,
-    matcher: lastSegment(childText(document, 'resultMatcher')),
     prepared,
     cases: Array.from(document.getElementsByTagName('case'), (node) => {
       const geoms = { A: childText(node, 'a'), B: childText(node, 'b') }
@@ -114,7 +118,7 @@ export const parseTestXml = (document) => {
         desc: childText(node, 'desc') ?? '',
         a: geoms.A,
         b: geoms.B,
-        tests: Array.from(node.getElementsByTagName('op'), op => parseOp(op, geoms, { precision, prepared }))
+        tests: Array.from(node.getElementsByTagName('op'), op => parseOp(op, geoms, { precision, prepared, matcher }))
       }
     })
   }
