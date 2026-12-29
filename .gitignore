@@ -25,3 +25,10 @@ dist-ssr
 
 *.code-workspace
 
+
+# Playwright
+test-results
+playwright-report
+
+# Local notes
+tmp/

@@ -12,7 +12,7 @@ Chrome 95, Firefox 100 and Safari 15.2 or newer (native WebAssembly exception ha
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/en/download/) >= v22
+- [Node.js](https://nodejs.org/en/download/) >= v24
 
 ### Setup
 
@@ -28,9 +28,13 @@ npm run dev
 ```sh
 npm run lint
 npm test
+npx playwright install  # only once, and after updating Playwright
+npm run test:e2e
 ```
 
 `npm test` also runs every GEOS/JTS test in `public/tests` and compares the outcome with `test/xml/baseline.json`, which lists the tests that are known not to pass. After an intended change, update it with `npm run test:baseline`.
+
+`npm run test:e2e` builds the app and tests it in Chromium, Firefox and WebKit with [Playwright](https://playwright.dev/). Use `npm run test:e2e -- --project=chromium` to run a single browser.
 
 ### Contribution
 

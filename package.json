@@ -8,21 +8,23 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "test": "node --test \"test/*.test.js\"",
-    "lint": "eslint src test",
-    "test:baseline": "node test/xml/update-baseline.js"
+    "lint": "eslint src test e2e *.config.js",
+    "test:baseline": "node test/xml/update-baseline.js",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@xmldom/xmldom": "^0.9.12",
-    "eslint": "^8.48.0",
-    "eslint-config-standard": "^17.1.0",
-    "eslint-plugin-import": "^2.28.1",
-    "eslint-plugin-n": "^16.0.2",
-    "eslint-plugin-promise": "^6.1.1",
-    "ol": "^8.1.0",
-    "ol-ext": "^4.0.11",
-    "vite": "^4.4.5"
+    "eslint": "^10.17.0",
+    "neostandard": "^0.14.2",
+    "ol": "^10.11.0",
+    "ol-ext": "^4.0.39",
+    "vite": "^8.4.6"
   },
   "dependencies": {
     "geos-wasm": "4.2.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
