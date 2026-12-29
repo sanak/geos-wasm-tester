@@ -8,10 +8,12 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "test": "node --test \"test/*.test.js\"",
-    "lint": "eslint src test",
-    "test:baseline": "node test/xml/update-baseline.js"
+    "lint": "eslint src test e2e *.config.js",
+    "test:baseline": "node test/xml/update-baseline.js",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@xmldom/xmldom": "^0.9.12",
     "eslint": "^8.48.0",
     "eslint-config-standard": "^17.1.0",
