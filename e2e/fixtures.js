@@ -75,6 +75,44 @@ class App {
     await map.click({ position: { x: width / 2 + dx, y: height / 2 + dy } })
   }
 
+  /**
+   * Touches the map at an offset from its center, in pixels. The finger moves
+   * by `move` to the right before it is lifted, as a real one does in a tap.
+   */
+  async touchMap (dx, dy, move = 0) {
+    await this.page.locator('#map .ol-viewport').evaluate((viewport, [dx, dy, move]) => {
+      const { left, top, width, height } = viewport.getBoundingClientRect()
+      const send = (type, moved) => viewport.dispatchEvent(new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 2,
+        pointerType: 'touch',
+        isPrimary: true,
+        button: type === 'pointermove' ? -1 : 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: left + width / 2 + dx + moved,
+        clientY: top + height / 2 + dy
+      }))
+      send('pointerdown', 0)
+      if (move) {
+        send('pointermove', move / 2)
+        send('pointermove', move)
+      }
+      send('pointerup', move)
+    }, [dx, dy, move])
+  }
+
+  /** Whether the map is blue, as input A, at an offset from its center, in pixels. */
+  isBlueAt (dx, dy) {
+    return this.page.locator('#map canvas').evaluateAll((canvases, [dx, dy]) => canvases.some(canvas => {
+      if (canvas.width === 0 || canvas.height === 0) return false
+      const scale = canvas.width / canvas.getBoundingClientRect().width
+      const [r, , b, a] = canvas.getContext('2d')
+        .getImageData(canvas.width / 2 + dx * scale, canvas.height / 2 + dy * scale, 1, 1).data
+      return a > 0 && b > r
+    }), [dx, dy])
+  }
+
   /** Counts the map pixels that have exactly this opaque color. */
   countPixels (rgb) {
     return this.page.locator('#map canvas').evaluateAll((canvases, [r, g, b]) => {

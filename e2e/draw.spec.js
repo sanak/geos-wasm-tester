@@ -48,10 +48,62 @@ test('draws a polygon with a hole', async ({ app, page }) => {
 
 test('draws a regular polygon', async ({ app }) => {
   await app.selectTool('drawregular')
-  // Drawn from the center with two clicks, following the pointer in between
+  // Drawn from corner to corner with two clicks, following the pointer in between
   await app.clickMap(0, 0)
   await app.clickMap(60, 60)
   await expect(app.inputA).toHaveValue(/^POLYGON\(\(/)
+})
+
+// A finger is never still, and sends no moves between two taps
+for (const move of [0, 4, 8]) {
+  test(`draws a regular polygon with two taps that move by ${move} px`, async ({ app }) => {
+    await app.selectTool('drawregular')
+    expect(await app.isBlueAt(-60, -60)).toBe(false)
+    await app.touchMap(-60, -60, move)
+    await expect.poll(() => app.isBlueAt(-60, -60)).toBe(true)
+    await expect(app.inputA).toHaveValue('')
+    await app.touchMap(60, 60, move)
+    await expect(app.inputA).toHaveValue(/^POLYGON\(\(/)
+  })
+}
+
+test('moves the map while drawing a regular polygon by touch', async ({ app }) => {
+  await app.selectTool('drawregular')
+  // Moving the map does not set the first point
+  await app.touchMap(-60, -60, 40)
+  await app.touchMap(60, 60)
+  await expect(app.inputA).toHaveValue('')
+  // Nor does it finish the polygon or lose its first point
+  await app.touchMap(0, 60, 40)
+  await expect(app.inputA).toHaveValue('')
+  await app.touchMap(-60, -60)
+  await expect(app.inputA).toHaveValue(/^POLYGON\(\(/)
+})
+
+test('does not zoom the map when a regular polygon is drawn with two quick taps', async ({ app }) => {
+  await app.selectTool('drawregular')
+  // Otherwise the first tap makes a double click with the click on the tool
+  await app.page.waitForTimeout(300)
+  await app.touchMap(-60, -60)
+  await app.touchMap(60, 60)
+  await expect(app.inputA).toHaveValue(/^POLYGON/)
+  // Longer than the animation of a zoom
+  await app.page.waitForTimeout(500)
+  expect(await app.isBlueAt(-50, -50)).toBe(true)
+  expect(await app.isBlueAt(-80, -80)).toBe(false)
+})
+
+test('changes the number of sides by one with a tap', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, hasTouch: true })
+  const page = await context.newPage()
+  await page.goto('./')
+  await page.locator('.ol-drawregular > button').tap()
+  const sides = page.locator('.ol-drawregular .ol-text-button > div > div')
+  await sides.locator('div').last().tap()
+  await expect(sides).toHaveText('5 pts')
+  await sides.locator('div').first().tap()
+  await expect(sides).toHaveText('4 pts')
+  await context.close()
 })
 
 test('selects and deletes a geometry', async ({ app }) => {
