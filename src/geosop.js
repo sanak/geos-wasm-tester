@@ -44,7 +44,7 @@ export default function GeosOp (context) {
   const showResult = (result, expected, options) => {
     const resultText = document.getElementById('result-text')
     const expectedText = document.getElementById('expected-text')
-    resultText.value = result.value
+    resultText.value = result.note ? `${result.value}\n${result.note}` : result.value
     expectedText.value = expected ?? ''
 
     let color = COLORS.none

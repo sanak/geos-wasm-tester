@@ -57,3 +57,17 @@ test('compares unions by shape', () => {
   assert.equal(same(wkt(square('10.0000001')), square('10'), union), false)
   assert.equal(same(wkt('POLYGON EMPTY'), 'POINT EMPTY', union), false)
 })
+
+test('compares an area difference with the largest one allowed', () => {
+  const max = { matcher: 'MaxValueMatcher' }
+  assert.equal(same({ type: 'float', value: 0.5 }, ' 1 ', max), true)
+  assert.equal(same({ type: 'float', value: 1.5 }, '1', max), false)
+  assert.equal(same({ type: 'float', value: 0 }, '', max), false)
+})
+
+test('compares the size of a union relative to the expected one', () => {
+  const relative = { matcher: 'RelativeResultMatcher' }
+  assert.equal(same({ type: 'float', value: 1000.9 }, '1000', relative), true)
+  assert.equal(same({ type: 'float', value: 1001.1 }, '1000', relative), false)
+  assert.equal(same({ type: 'float', value: 0 }, '0', relative), true)
+})

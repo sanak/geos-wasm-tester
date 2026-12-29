@@ -8,6 +8,9 @@ const MIN_DISTANCE_TOLERANCE = 1e-8
 // Same as GeometrySnapper::snapPrecisionFactor in GEOS
 const UNION_TOLERANCE_FACTOR = 1e-9
 
+// Same limit as checkResult(double) in the XMLTester of GEOS
+const MAX_RELATIVE_DIFFERENCE = 1e-3
+
 const compareBuffers = (geos, scope, actual, expected, distance) => {
   const isActualEmpty = geos.GEOSisEmpty(actual) === 1
   const isExpectedEmpty = geos.GEOSisEmpty(expected) === 1
@@ -64,6 +67,10 @@ export const compareResult = (geos, { type, value }, expected, { tolerance = 0, 
       const number = Number(expected)
       // JTS writes Double.MAX_VALUE where GEOS returns infinity
       if (value === Infinity) return number >= Number.MAX_VALUE
+      if (matcher === 'MaxValueMatcher') return expected.trim() !== '' && value <= number
+      if (matcher === 'RelativeResultMatcher') {
+        return Math.abs(value - number) <= Math.abs(number) * MAX_RELATIVE_DIFFERENCE
+      }
       return Math.abs(value - number) <= tolerance
     }
     default:
